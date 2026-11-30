@@ -224,7 +224,25 @@ LoRA~3 ($\lambda=0.5$, st0400 pilot) & 76.2\% / 0.5865 & 65.0\% / 0.4183 & 85.6\
 Crucially, \texttt{lora3\_s231\_st1600} reverses the $\lambda=0.5$ pilot regression on \texttt{numeric\_or\_date}, lowering Mean CER from $0.5865$ to $0.5440$ (close to \texttt{Base DoSSR} at $0.5347$) and beating \texttt{lora2\_s231\_st1600} on both Box Error Rate and Mean CER across all four categories, while \texttt{Base DoSSR} still leads all LoRA runs in every category. Relative to pilot \texttt{LoRA~2} (\texttt{st0400}), \texttt{lora3\_s231\_st1600} incurs zero Solv-63 Box Error regressions in every category (\texttt{6/18/0} on \texttt{numeric\_or\_date}, \texttt{8/8/0} on \texttt{latin\_only}, \texttt{10/17/0} on \texttt{border\_touching}, and \texttt{10/25/0} on \texttt{cjk\_signage}; full \texttt{All-154} and \texttt{Solvable-63} tables are archived in \path{docs/m2_phase2_category_and_wtl_tables.md}).
 
 \subsection{Qualitative Visual Crop Inspection}
-Tracked validation highlight boxes (\path{phase2_2000step_curves_s231.json}) illustrate both regimes: on thin slashes in \path{ip12pro_output_100APPLE_renew_29_patch000.png} (box~1, \texttt{"2024/06/17"}), \texttt{LoRA~3} improves over \texttt{LoRA~2} at step~400 ($0.5400$ vs.\ $0.5700$ CER) before extended training over-smooths fine slashes by step~2,000 ($0.9200$ CER); conversely, on thicker signage strokes in \path{ip11pro_output_TextSR_renew_114_patch000.png}, box~1 (\texttt{"paas"}) reaches $50.0\%$ Box Error at \texttt{LoRA~3} steps~1,200/2,000 (improving over \texttt{Base DoSSR}'s $60.0\%$) and box~5 (8-character CJK sentence) lowers CER to $0.7500$ at \texttt{st1600} (beating \texttt{Base DoSSR}'s $0.7750$).
+Tracked validation highlight boxes (\path{phase2_2000step_curves_s231.json}) illustrate both regimes: on thin slashes in \path{ip12pro_output_100APPLE_renew_29_patch000.png} (box~1, \texttt{"2024/06/17"}), \texttt{LoRA~3} improves over \texttt{LoRA~2} at step~400 ($0.5400$ vs.\ $0.5700$ CER) before extended training over-smooths fine slashes by step~2,000 ($0.9200$ CER); conversely, on thicker signage strokes in \path{ip11pro_output_TextSR_renew_114_patch000.png}, box~1 (\texttt{"paas"}) reaches $50.0\%$ Box Error at \texttt{LoRA~3} steps~1,200/2,000 (improving over \texttt{Base DoSSR}'s $60.0\%$) and box~5 (8-character CJK sentence) lowers CER to $0.7500$ at \texttt{st1600} (beating \texttt{Base DoSSR}'s $0.7750$). Figure~\ref{fig:qual_crops} displays representative \texttt{seed=42} 7-column crop comparisons from \path{docs/m2_phase2_qualitative_audit.md}.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/01_numeric_20240617.png}\\
+{\scriptsize (a) Date slashes (\texttt{2024/06/17}, \texttt{renew\_29} box~1)}\\[3pt]
+\includegraphics[width=0.98\linewidth]{figures/02_numeric_500meters_improved.png}\\
+{\scriptsize (b) Numeric/unit (\texttt{500meters}, \texttt{renew\_71} box~1)}\\[3pt]
+\includegraphics[width=0.98\linewidth]{figures/03_latin_paas.png}\\
+{\scriptsize (c) Latin double-vowel (\texttt{paas}, \texttt{renew\_114} box~1)}\\[3pt]
+\includegraphics[width=0.98\linewidth]{figures/04_latin_calendar.png}\\
+{\scriptsize (d) Latin mixed case (\texttt{calendar}, \texttt{renew\_8} box~2)}\\[3pt]
+\includegraphics[width=0.98\linewidth]{figures/05_cjk_book.png}\\
+{\scriptsize (e) Dense CJK signage (\texttt{renew\_114} box~5)}\\[3pt]
+\includegraphics[width=0.98\linewidth]{figures/06_cjk_ensemble.png}\\
+{\scriptsize (f) Border-adjacent CJK (\texttt{renew\_101} box~3)}
+\caption{Side-by-side visual crop comparisons at \texttt{seed=42}. Left-to-right columns in each strip: HR, Bicubic $\times 4$, Base DoSSR, \texttt{LoRA~2 st1600}, \texttt{LoRA~3} ($\lambda=0.5$), \texttt{LoRA~3 st1600}, and \texttt{LoRA~3 st2000}.}
+\label{fig:qual_crops}
+\end{figure}
 
 \section{Compute, VRAM, and Timing Audit}
 Table~\ref{tab:compute} reports NVIDIA L4 resource usage (\texttt{22.5~GiB} VRAM, \texttt{seed=231}, \texttt{grad\_accum=4}), showing $+0.00$~GiB extra peak VRAM ($8.04$ / $8.52$~GiB) from our two-pass backward. Adding $\mathcal{L}_{\text{cons}}$ raised step time by $+15.20\%$ in the $\lambda=0.5$ full-$t$ pilot ($4.67$ vs.\ $5.38$~s/step, \path{results/lora_pilot_summary.json}) and by $+7.65\%$ in the 2,000-step gated run ($4.7407$ vs.\ $5.1035$~s/step). Because those runs were in different Colab sessions with different base speeds, that comparison is only rough, though within Phase~2 gating $t \le 499$ lowered \texttt{LoRA~3} from $5.4357$ to $5.1045$~s/step. Because the paired 2,000-step study plus ten 10-seed evaluations used $\sim 7$~hours of L4 quota, the second training seed (\texttt{seed=777}) was not run.

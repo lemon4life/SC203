@@ -4,13 +4,13 @@
 **Report owner:** Nguyen Phan Minh Nhat (M4)  
 **Training seed:** 231  
 **Validation protocol:** 30 internal Real-CE patches, 10 reconstruction seeds (42-51)  
-**Status:** M4 report integration complete; M1 final review is pending.
+**Status:** M4 report integration complete; reviewed and merged by M1.
 
 ## Executive summary
 
 We evaluated a Real-CE x4 fine-tuning study with LoRA 2 (reconstruction loss only) and LoRA 3 (reconstruction plus cross-noise consistency), using a shared 30-patch internal validation split and 10 fixed reconstruction seeds. In the 400-step sweep, lambda_cons = 0.2 was selected. The consistency term was then gated to t <= 499, matching every UNet timestep used by the five-step DoSSR sampler. Paired 2,000-step LoRA 2 and LoRA 3 runs were evaluated every 400 optimizer steps.
 
-The best observed LoRA checkpoint is LoRA 3 at step 1,600 (6,400 minibatches): Solvable-63 BoxErr is 74.13%, mean CER is 0.5488, and seed OCR disagreement is 46.98%. At the matched step, LoRA 2 has 77.46% BoxErr and 0.5759 CER. LoRA 3 also improves whole-patch PSNR_Y and SSIM_Y over unmodified Base DoSSR and reduces cross-seed pixel spread. Base DoSSR nevertheless has lower OCR error than every fine-tuned checkpoint (69.21% versus 74.13% BoxErr on Solvable-63). Bicubic has the highest PSNR_Y in the table but substantially worse OCR and LPIPS than Base DoSSR.
+The best observed LoRA checkpoint is LoRA 3 at step 1,600 (6,400 minibatches): Solvable-63 BoxErr is 74.13%, mean CER is 0.5488, and seed OCR disagreement is 46.98%. At the matched step, LoRA 2 has 77.46% BoxErr and 0.5759 CER. LoRA 3 also improves whole-patch PSNR_Y and SSIM_Y over unmodified Base DoSSR and reduces cross-seed pixel spread. Base DoSSR nevertheless has lower OCR error than every fine-tuned checkpoint (69.21% versus 74.13% BoxErr on Solvable-63). Bicubic has the highest PSNR_Y and lowest OCR error in the table (55.56% versus 69.21% Solv-63 BoxErr compared with Base DoSSR), but substantially worse LPIPS (0.5888 versus 0.3928) because bicubic only blurs existing strokes rather than hallucinating sharp wrong characters.
 
 These are internal validation results, not the final held-out benchmark. The checkpoint was selected using these same 30 patches, results use one training seed, and the second training seed (777) was deferred because the seed-231 study used about seven hours of L4 time. The evidence supports reporting the observed differences, but not claiming that the consistency loss alone caused the full improvement or that the checkpoint will generalize to official RealCE/val.
 
@@ -18,7 +18,7 @@ These are internal validation results, not the final held-out benchmark. The che
 
 The dataset contains 945 paired x4 images: 645 official `RealCE/train` pairs and 300 official `RealCE/val` pairs. Only the 645 official training pairs were split by scene with `scripts/split_realce_by_scene.py --split train --scale x4 --val-ratio 0.20 --seed 42`. The populated manifest records 516 internal-training pairs/scenes and 129 internal-validation pairs/scenes, with no scene overlap. The separate 300-pair official validation set was left untouched and has not been evaluated in this study.
 
-The 30-patch validation cohort is drawn from the 129-pair internal validation partition. Its OCR analysis includes 154 detected boxes, of which 63 are HR-solvable under the study's definition. The complete scene and pair ID lists are attached in [the split ID appendix](../output/pdf/phase2_train_val_scene_pair_ids.csv), exported from the populated manifest. The source manifest is archived locally under `local_phase2_inputs/results_phase2/realce_splits_manifest_populated.json`.
+The 30-patch validation cohort is drawn from the 129-pair internal validation partition. Its OCR analysis includes 154 annotated ground-truth boxes, of which 63 are HR-solvable under the study's definition. The complete scene and pair ID lists are attached in [the split ID appendix](phase2_train_val_scene_pair_ids.csv), exported from the populated manifest. The source manifest is `results/phase2/realce_splits_manifest_populated.json`.
 
 | Split level | Pairs/scenes | Use |
 |---|---:|---|
@@ -39,6 +39,8 @@ For clean HR latent x0, preprocessed LR latent xLR, timestep t, noise epsilon, a
 For epsilon parameterization, DoSSR converts the UNet prediction to a clean-latent estimate as
 
 `x0_hat = x_t / sqrt(alpha_bar_t) - sqrt(1 / alpha_bar_t - 1) * epsilon_hat_theta(x_t, t, c)`.
+
+Under DoSSR's rectified-flow schedule, when epsilon_hat_theta = epsilon this expression algebraically recovers x_rect(t) rather than x0, while upstream ControlLDM.shared_step and our LoRA training loop compare x0_hat directly to clean x0.
 
 The training conversion divides by `sqrt(alpha_bar_t)`, not by `1 - eta_t`. The latter is relevant to the shifted interpolation and sampler, but is not a denominator in the training x0 conversion. At t=499, `1 - eta_t = 2.4674e-6`; for t=500..999 it is exactly zero, so `x_rect(t)` equals xLR and carries no HR latent contribution. The five-step `SpacedSampler` queries the UNet at t = [499, 399, 299, 200, 100]. Thus the consistency-loss gate `cons_t_max=499` covers all inference timesteps and avoids activating that term in the t >= 500 region.
 
@@ -118,7 +120,7 @@ The four diagnostic categories overlap because boxes can satisfy more than one c
 | border_touching <=16 px | 27 / 73 | 0.5918 | 0.6701 | 0.6405 | 0.6387 |
 | cjk_signage | 35 / 68 | 0.5817 | 0.6834 | 0.6387 | 0.6481 |
 
-*The step-2,000 category values are taken from M2's per-checkpoint category table. The team's locked summary identifies the selected step-1,600 values as the primary category comparison.
+*The step-2,000 category values are taken from M2's per-checkpoint category table. The team's locked summary identifies the selected step-1,600 values as the primary category comparison.*
 
 At step 1,600, LoRA 3 improves Solvable-63 CER over LoRA 2 in all four categories. For numeric/date boxes, LoRA 3 step 1,600 reaches CER 0.5440, near Base DoSSR at 0.5347 and below the lambda=0.5 pilot at 0.5865. This is consistent with the pilot's over-smoothing of thin strokes such as the slash in `2024/06/17`. The Latin, border-touching, and CJK categories also improve from LoRA 2 step 1,600 to LoRA 3 step 1,600. At the aggregate level, the selected checkpoint has 36/22/5 Solvable-63 CER W/T/L and 20/43/0 BoxErr W/T/L against LoRA 2 step 400.
 
@@ -126,33 +128,33 @@ M2 supplied six side-by-side grids for representative cases at seed 42. Each gri
 
 ### Numeric and date examples
 
-![Date box: 2024/06/17, ip12pro_output_100APPLE_renew_29_patch000.png, box 1, seed 42](../output/phase2_visual_crops/phase2_m2_01_numeric_20240617.png)
+![Date box: 2024/06/17, ip12pro_output_100APPLE_renew_29_patch000.png, box 1, seed 42](figures/01_numeric_20240617.png)
 
-*Figure 3. The thin slash separators are visually fragile. Base DoSSR returned `2024700711` (CER 0.400); LoRA 2 and LoRA 3 at steps 1,600 and 2,000 returned no text (CER 1.000). M2 did not report an OCR transcript for the lambda=0.5 pilot on this box. This is a concrete degradation case for fine-tuning on thin punctuation.*
+*Figure 1. The thin slash separators are visually fragile. Base DoSSR returned `2024700711` (CER 0.400); LoRA 2 and LoRA 3 at steps 1,600 and 2,000 returned no text (CER 1.000). M2 did not report an OCR transcript for the lambda=0.5 pilot on this box. This is a concrete degradation case for fine-tuning on thin punctuation.*
 
-![Numeric and unit box: 500meters, ip12pro_output_101APPLE_renew_71_patch000.png, box 1, seed 42](../output/phase2_visual_crops/phase2_m2_02_numeric_500meters_improved.png)
+![Numeric and unit box: 500meters, ip12pro_output_101APPLE_renew_71_patch000.png, box 1, seed 42](figures/02_numeric_500meters_improved.png)
 
-*Figure 4. LoRA 3 with lambda=0.2 and t<=499 recovers the leading 5 more reliably than LoRA 2 at the matched step. LoRA 2 step 1,600 CER is 0.556 (`$00 Mett?`); LoRA 3 steps 1,600 and 2,000 CER are 0.333 (`500 Mettr`). Base DoSSR is still stronger on this example (CER 0.222, `500 Meter`).*
+*Figure 2. LoRA 3 with lambda=0.2 and t<=499 recovers the leading 5 more reliably than LoRA 2 at the matched step. LoRA 2 step 1,600 CER is 0.556 (`$00 Mett?`); LoRA 3 steps 1,600 and 2,000 CER are 0.333 (`500 Mettr`). Base DoSSR is still stronger on this example (CER 0.222, `500 Meter`).*
 
 ### Latin examples
 
-![Latin box: paas, ip11pro_output_TextSR_renew_114_patch000.png, box 1, seed 42](../output/phase2_visual_crops/phase2_m2_03_latin_paas.png)
+![Latin box: paas, ip11pro_output_TextSR_renew_114_patch000.png, box 1, seed 42](figures/03_latin_paas.png)
 
-*Figure 5. LoRA 3 step 1,600 improves on LoRA 2 step 1,600 for `paas`: CER falls from 0.500 (`Pees`) to 0.250 (`PaeS`). LoRA 3 step 2,000 also has CER 0.250 (`Paes`), while Base DoSSR reads `Paes` at CER 0.250.*
+*Figure 3. LoRA 3 step 1,600 improves on LoRA 2 step 1,600 for `paas`: CER falls from 0.500 (`Pees`) to 0.250 (`PaeS`). LoRA 3 step 2,000 also has CER 0.250 (`Paes`), while Base DoSSR reads `Paes` at CER 0.250.*
 
-![Latin box: calendar, ip11pro_output_textSR_211206_renew_8_patch000.png, box 2, seed 42](../output/phase2_visual_crops/phase2_m2_04_latin_calendar.png)
+![Latin box: calendar, ip11pro_output_textSR_211206_renew_8_patch000.png, box 2, seed 42](figures/04_latin_calendar.png)
 
-*Figure 6. This case shows a mixed outcome. LoRA 2 step 1,600 has CER 0.625 (`Carepaop`), while LoRA 3 step 1,600 has CER 0.750 (`Carepllop`); Base DoSSR and LoRA 3 step 2,000 each have CER 0.875. This example should not be described as a LoRA 3 win over LoRA 2.*
+*Figure 4. This case shows a mixed outcome. LoRA 2 step 1,600 has CER 0.625 (`Carepaop`), while LoRA 3 step 1,600 has CER 0.750 (`Carepllop`); Base DoSSR and LoRA 3 step 2,000 each have CER 0.875. This example should not be described as a LoRA 3 win over LoRA 2.*
 
 ### CJK and border-adjacent examples
 
-![CJK box: ip11pro_output_TextSR_renew_114_patch000.png, box 5, seed 42](../output/phase2_visual_crops/phase2_m2_05_cjk_book.png)
+![CJK box: ip11pro_output_TextSR_renew_114_patch000.png, box 5, seed 42](figures/05_cjk_book.png)
 
-*Figure 7. On this dense multi-stroke box, LoRA 3 step 1,600 reaches CER 0.375, compared with 0.500 for both Base DoSSR and LoRA 2 step 1,600. The grid shows the stroke structure that supports this per-box result.*
+*Figure 5. On this dense multi-stroke box, LoRA 3 step 1,600 reaches CER 0.375, compared with 0.500 for both Base DoSSR and LoRA 2 step 1,600. The grid shows the stroke structure that supports this per-box result.*
 
-![Border-adjacent CJK box: ip11pro_output_TextSR_renew_101_patch000.png, box 3, seed 42](../output/phase2_visual_crops/phase2_m2_06_cjk_ensemble.png)
+![Border-adjacent CJK box: ip11pro_output_TextSR_renew_101_patch000.png, box 3, seed 42](figures/06_cjk_ensemble.png)
 
-*Figure 8. This is a degraded border-touching case. Base DoSSR returned a partial reading at CER 0.600; LoRA 2 step 1,600 and LoRA 3 steps 1,600 and 2,000 returned no text at seed 42 (CER 1.000). The aggregate category improvement therefore does not remove individual edge failures.*
+*Figure 6. This is a degraded border-touching case. Base DoSSR returned a partial reading at CER 0.600; LoRA 2 step 1,600 and LoRA 3 steps 1,600 and 2,000 returned no text at seed 42 (CER 1.000). The aggregate category improvement therefore does not remove individual edge failures.*
 
 ## 6. Timestep gating and interpretation
 
@@ -164,13 +166,13 @@ Base DoSSR's OCR lead should be stated as an observed result. One possible expla
 
 Step 0 is Base DoSSR because the LoRA B matrix starts at zero. The supplied plots show the OCR and cross-seed curves across steps 0, 400, 800, 1,200, 1,600, and 2,000.
 
-![Solvable-63 BoxErr and CER by optimizer step](../results/phase2/figures/phase2_curve1_ocr_boxerr_cer.png)
+![Solvable-63 BoxErr and CER by optimizer step](figures/phase2_curve1_ocr_boxerr_cer.png)
 
-*Figure 1. Solvable-63 BoxErr and mean CER. Step 1,600 is the best observed point for both LoRA runs; LoRA 3 reaches 74.13% BoxErr and 0.5488 CER. At step 2,000 it rises to 76.03% and 0.5680.*
+*Figure 7. Solvable-63 BoxErr and mean CER. Step 1,600 is the best observed point for both LoRA runs; LoRA 3 reaches 74.13% BoxErr and 0.5488 CER. At step 2,000 it rises to 76.03% and 0.5680.*
 
-![Seed disagreement, LPIPS, and pairwise pixel spread by step](../results/phase2/figures/phase2_curve2_disag_lpips_pairpx.png)
+![Seed disagreement, LPIPS, and pairwise pixel spread by step](figures/phase2_curve2_disag_lpips_pairpx.png)
 
-*Figure 2. Seed OCR disagreement, whole-patch LPIPS, and pairwise pixel spread. At step 1,600, LoRA 3 pair_px is 6.816 versus Base DoSSR at 7.486. OCR disagreement remains higher for LoRA 3 than Base DoSSR (46.98% versus 36.90%).*
+*Figure 8. Seed OCR disagreement, whole-patch LPIPS, and pairwise pixel spread. At step 1,600, LoRA 3 pair_px is 6.816 versus Base DoSSR at 7.486. OCR disagreement remains higher for LoRA 3 than Base DoSSR (46.98% versus 36.90%).*
 
 ## 8. Limitations and recommended next check
 
@@ -183,7 +185,7 @@ The next evaluation should run the selected step-1,600 checkpoint once on the he
 - Phase-2 team plan: `team_plan_phase2_lora_sweep_2000step.md`.
 - M2 category and W/T/L tables: `m2_phase2_category_and_wtl_tables.md`.
 - M3 math, gating, and curve analysis: `m3_phase2_math_timestep_curves.md`.
-- Archived JSON, CSV, run manifests, and train logs: `local_phase2_inputs/results_phase2/` (local ignored folder).
-- Populated split manifest: `local_phase2_inputs/results_phase2/realce_splits_manifest_populated.json`.
-- Complete split ID appendix: `../output/pdf/phase2_train_val_scene_pair_ids.csv`.
+- Archived JSON, CSV, run manifests, and train logs: `results/phase2/` (local folder).
+- Populated split manifest: `results/phase2/realce_splits_manifest_populated.json`.
+- Complete split ID appendix: `phase2_train_val_scene_pair_ids.csv`.
 - Curve source data: `../results/phase2/phase2_2000step_curves_s231.json`.
