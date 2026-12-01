@@ -24,7 +24,6 @@ For a CUDA-enabled Windows setup, install the PyTorch/torchvision pair from the 
 - `src/`: project-owned analysis and experiment code
 - `scripts/`: helper scripts, including the Phase 1 asset download and verification tools
 - `notebooks/`: exploratory and analysis notebooks
-- `prompts/`: instruction prompts and prompt sets
 - `results/`: tracked summaries and figures; large outputs are ignored
 - `docs/`: setup and research notes
 - `external/`: local third-party clones; ignored by Git
