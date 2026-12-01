@@ -8,13 +8,13 @@
 \usepackage{hyperref}
 \usepackage{caption}
 
-\title{Group Assignment: Project Update\\
+\title{Phase-2 Mentor Progress Update\\
 \large Scene-Disjoint Real-CE Adaptation and Text-Region Cross-Noise Consistency LoRA for DoSSR}
 \author{Team 1 (LEMMEPASS)\\
 Hoang Nguyen Anh (25125002), Huynh Tran Gia Han (25125042),\\
 Ho Quang Minh (25125060), Nguyen Phan Minh Nhat (25125033)\\
 SC203 Scientific Methods, Class 25A02}
-\date{November 2026}
+\date{December 1, 2026}
 
 \begin{document}
 \maketitle
@@ -30,7 +30,7 @@ Compared to our earlier frozen-DoSSR baseline on 100 \texttt{RealSRVal\_crop128}
 \subsection{945-Pair Provenance and Scene-Disjoint Partitioning}
 To supervise text-region consistency without touching our final test benchmarks, we adopted \texttt{Real-CE} ($13\text{mm} \to 52\text{mm}$ real optical $4\times$ smartphone zoom pairs from iPhone~11 Pro and iPhone~12 Pro). Repository dataset auditing (\path{results/realce_feasibility_summary.json} and \path{results/realce_val_split_and_category_audit.json}) establishes the exact provenance across all $945$ paired images:
 \begin{itemize}
-    \item \textbf{Official \texttt{RealCE/train/} ($645$ pairs):} The sole source used for model adaptation and internal validation. Running \path{scripts/split_realce_by_scene.py} (\path{--split train} \path{--scale x4} \path{--val-ratio 0.20} \path{--seed 42}) clusters captures by root scene identifier prior to $512\times 512$ patch extraction, enforcing $\text{Train scenes} \cap \text{Val scenes} = \emptyset$ (zero scene overlap).
+    \item \textbf{Official \texttt{RealCE/train/} ($645$ pairs):} Split $80/20$ ($516$ train / $129$ val) by root scene ID via \path{scripts/split_realce_by_scene.py} (\path{--split train} \path{--scale x4} \path{--val-ratio 0.20} \path{--seed 42}), enforcing zero scene overlap before $512\times 512$ patch extraction (\path{docs/phase2_train_val_scene_pair_ids.csv}).
     \item \textbf{Official \texttt{RealCE/val/} ($300$ pairs):} Kept $100\%$ untouched alongside \texttt{RealSRVal\_crop128} (100 pairs) as strictly held-out final test sets.
     \item \textbf{Internal Validation Benchmark ($30$ patches):} Thirty text-centered $512\times 512$ patches (\texttt{128x128} LR $\to$ \texttt{512x512} HR) drawn from $30$ distinct parent scenes, containing $154$ annotated text bounding boxes. Across 10 fixed validation seeds (42--51, \texttt{per\_image\_seed: true}, \texttt{disable\_sdpa: true}, \texttt{prompt\_mode: empty}), every checkpoint generates $300$ images ($1{,}540$ box-seed instances).
 \end{itemize}
@@ -270,7 +270,7 @@ Run Identifier & Steps / Minibatches & Mean sampled $t$ & Share with $t<500$ & A
 
 \paragraph{Likely Cause (Untested) and Study Limits:} Phase~2 gated $\mathcal{L}_{\text{cons}}$ to $t \le 499$, but $\mathcal{L}_{\text{rec}}$ stayed active across uniform $t \in [0, 999]$. As a result, $50.65\%$ ($4{,}052 / 8{,}000$) of minibatches updated LoRA on dead timesteps $t \ge 500$, where $1 - \eta_t \equiv 0$, $x_{\text{rect}}(t) = \hat{x}_{\text{LR}}$ carries zero HR signal, and the 5-step \texttt{SpacedSampler} ($t \in \{499, 399, 299, 200, 100\}$) never runs. This drift may explain the early $-13.01$~pp OCR gap in \texttt{LoRA~2 st0400} ($82.22\%$ vs.\ \texttt{Base DoSSR} $69.21\%$) that $\mathcal{L}_{\text{cons}}$ only partly closed ($82.22\% \to 74.13\%$). Note that upstream DoSSR pretraining samples the same $t \in [0, 999]$ range with the same L1 loss (\path{external/DOSSR/model/cldm.py:346--353}), so dead-timestep drift is a working hypothesis alongside alternative causes such as $\alpha_{\text{text}}=5$, FP16 training, and the small training split. Next Step~1 below is the direct test of this hypothesis. Finally, training used a single seed (\texttt{231}; \texttt{seed=777} was not run) and validation covers only 63 HR-solvable boxes, so small 1--3~pp differences may be noise.
 
-\paragraph{Immediate Next Steps:} (1)~If approved by the mentor, test gating \emph{both} $\mathcal{L}_{\text{rec}}$ and $\mathcal{L}_{\text{cons}}$ to $t \le 499$ with a lower learning rate or cosine decay; (2)~run final evaluation once on the untouched $300$-pair official \texttt{RealCE/val} set and \texttt{RealSRVal\_crop128}.
+\paragraph{Immediate Next Steps:} (1)~If approved, test gating both $\mathcal{L}_{\text{rec}}$ and $\mathcal{L}_{\text{cons}}$ to $t \le 499$ with lower LR or cosine decay; (2)~run final evaluation once on untouched \texttt{RealCE/val} ($300$ pairs) and \texttt{RealSRVal\_crop128}; (3)~add a short user-study form (suggested by Mr.\ Nghia) alongside RapidOCR and LPIPS.
 
 \section{Reproducibility Guide}
 All Phase-2 checks, training runs, and evaluation summaries are reproducible via:

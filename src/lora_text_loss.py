@@ -268,6 +268,27 @@ def _build_text_weight_map(mask_lat: torch.Tensor, alpha_text: float) -> torch.T
     return 1.0 + (float(alpha_text) - 1.0) * mask_lat
 
 
+def compute_consistency_l1(
+    pred_a: torch.Tensor,
+    pred_b: torch.Tensor,
+    mask_lat: torch.Tensor,
+    *,
+    alpha_cons_text: float = 1.0,
+    cons_mask_only: bool = False,
+) -> torch.Tensor:
+    """Compute cross-noise L1 consistency either strictly on text mask or 1/alpha-weighted."""
+    diff = (pred_a - pred_b).abs()
+    mask_f = mask_lat.to(dtype=pred_a.dtype, device=pred_a.device)
+    if cons_mask_only:
+        mask_expanded = mask_f.expand_as(diff)
+        denom = mask_expanded.sum()
+        if float(denom.detach().item()) <= 0.0:
+            return pred_a.new_zeros(())
+        return (mask_expanded * diff).sum() / denom
+    w_cons = _build_text_weight_map(mask_f, alpha_cons_text)
+    return (w_cons * diff).mean()
+
+
 def compute_lora_step_losses(
     pred_x0: torch.Tensor,
     target_x0: torch.Tensor,
@@ -277,6 +298,7 @@ def compute_lora_step_losses(
     pred_peer_detached: torch.Tensor | None = None,
     lambda_cons: float = 0.0,
     alpha_cons_text: float = 1.0,
+    cons_mask_only: bool = False,
     loss_scale: float = 1.0,
 ) -> StepLossOutput:
     """Compute weighted reconstruction L1 plus optional consistency L1 against peer prediction."""
@@ -303,8 +325,13 @@ def compute_lora_step_losses(
 
     cons_tensor = pred_x0.new_zeros(())
     if pred_peer_detached is not None and lambda_cons > 0.0:
-        w_cons = _build_text_weight_map(mask_f, alpha_cons_text)
-        cons_tensor = (w_cons * (pred_x0 - pred_peer_detached).abs()).mean()
+        cons_tensor = compute_consistency_l1(
+            pred_x0,
+            pred_peer_detached,
+            mask_f,
+            alpha_cons_text=alpha_cons_text,
+            cons_mask_only=cons_mask_only,
+        )
 
     total = loss_scale * (rec_tensor + float(lambda_cons) * cons_tensor)
     return StepLossOutput(
@@ -326,6 +353,7 @@ def run_two_noise_step(
     alpha_text: float = 1.0,
     lambda_cons: float = 0.0,
     alpha_cons_text: float = 1.0,
+    cons_mask_only: bool = False,
     loss_scale: float = 1.0,
     cons_active: bool = True,
     loss_backward_fn: Any = None,
@@ -353,8 +381,13 @@ def run_two_noise_step(
         )
         obj = 0.5 * rec_out.total
         if peer_detached is not None and eff_lambda_cons > 0.0:
-            w_cons = _build_text_weight_map(mask_lat.to(pred.dtype), alpha_cons_text)
-            obj = obj + eff_lambda_cons * (w_cons * (pred - peer_detached).abs()).mean()
+            obj = obj + eff_lambda_cons * compute_consistency_l1(
+                pred,
+                peer_detached,
+                mask_lat,
+                alpha_cons_text=alpha_cons_text,
+                cons_mask_only=cons_mask_only,
+            )
         return obj * float(loss_scale), rec_out
 
     pred_b_ref: torch.Tensor | None = None
@@ -377,12 +410,13 @@ def run_two_noise_step(
     with torch.no_grad():
         cons_val = (
             float(
-                (
-                    _build_text_weight_map(mask_lat.to(pred_b.dtype), alpha_cons_text)
-                    * (pred_a_ref - pred_b.detach()).abs()
-                )
-                .mean()
-                .item()
+                compute_consistency_l1(
+                    pred_a_ref,
+                    pred_b.detach(),
+                    mask_lat,
+                    alpha_cons_text=alpha_cons_text,
+                    cons_mask_only=cons_mask_only,
+                ).item()
             )
             if eff_lambda_cons > 0.0
             else 0.0
@@ -390,6 +424,7 @@ def run_two_noise_step(
         rec_mean = 0.5 * (rec_a.rec_loss + rec_b.rec_loss)
         global_l1 = 0.5 * (rec_a.global_l1 + rec_b.global_l1)
         text_l1 = 0.5 * (rec_a.text_l1 + rec_b.text_l1)
+        mask_active_frac = float(mask_lat.float().mean().item())
 
     return {
         "total_loss": rec_mean + eff_lambda_cons * cons_val,
@@ -397,6 +432,8 @@ def run_two_noise_step(
         "global_l1": global_l1,
         "text_l1": text_l1,
         "cons_loss": cons_val,
+        "cons_weighted_loss": eff_lambda_cons * cons_val,
+        "mask_active_frac": mask_active_frac,
         "cons_active": 1.0 if eff_lambda_cons > 0.0 else 0.0,
     }
 
@@ -504,6 +541,7 @@ def verify_fp32_twopass_vs_joint_gradients(
     alpha_text: float = 5.0,
     lambda_cons: float = 0.2,
     alpha_cons_text: float = 5.0,
+    cons_mask_only: bool = False,
     seed: int = 231,
 ) -> dict[str, Any]:
     """Compare custom two-pass chain-rule gradients against simultaneous two-branch backward in FP32."""
@@ -565,11 +603,17 @@ def verify_fp32_twopass_vs_joint_gradients(
             p_a = _make_fwd(net_joint, x_lat)(noise_a)
             p_b = _make_fwd(net_joint, x_lat)(noise_b)
             w_rec = _build_text_weight_map(mask, alpha_text)
-            w_cons = _build_text_weight_map(mask, alpha_cons_text)
+            cons_term = compute_consistency_l1(
+                p_a,
+                p_b,
+                mask,
+                alpha_cons_text=alpha_cons_text,
+                cons_mask_only=cons_mask_only,
+            )
             l_mb = loss_scale * (
                 0.5 * (w_rec * (p_a - target_lat).abs()).mean()
                 + 0.5 * (w_rec * (p_b - target_lat).abs()).mean()
-                + float(lambda_cons) * (w_cons * (p_a - p_b).abs()).mean()
+                + float(lambda_cons) * cons_term
             )
             joint_loss_total += float(l_mb.detach().item())
             l_mb.backward()
@@ -583,6 +627,7 @@ def verify_fp32_twopass_vs_joint_gradients(
                 alpha_text=alpha_text,
                 lambda_cons=lambda_cons,
                 alpha_cons_text=alpha_cons_text,
+                cons_mask_only=cons_mask_only,
                 loss_scale=loss_scale,
                 cons_active=True,
             )
@@ -614,6 +659,7 @@ def verify_fp32_twopass_vs_joint_gradients(
     return {
         "precision": "fp32",
         "grad_accum": grad_accum,
+        "cons_mask_only": bool(cons_mask_only),
         "num_lora_tensors": len(joint_params),
         "num_lora_elements": int(flat_diff.numel()),
         "joint_loss": joint_loss_total,
@@ -800,10 +846,38 @@ def run_cpu_tests() -> None:
         f"rel_l2={fp32_audit['rel_l2_grad_diff']:.2e})"
     )
 
+    # (h) Text-mask-only consistency: zero background grad, empty-mask zero guard, and FP32 2-pass parity
+    p_a_bg = torch.randn(1, 4, 8, 8, requires_grad=True)
+    p_b_bg = torch.randn(1, 4, 8, 8)
+    mask_half = torch.zeros(1, 1, 8, 8)
+    mask_half[:, :, :2, :2] = 1.0
+    loss_masked = compute_consistency_l1(p_a_bg, p_b_bg, mask_half, cons_mask_only=True)
+    loss_masked.backward()
+    assert p_a_bg.grad is not None
+    assert float(p_a_bg.grad[:, :, 2:, :].abs().max().item()) == 0.0
+    assert float(p_a_bg.grad[:, :, :, 2:].abs().max().item()) == 0.0
+    assert float(p_a_bg.grad[:, :, :2, :2].abs().max().item()) > 0.0
+
+    zero_mask = torch.zeros_like(mask_half)
+    empty_cons = compute_consistency_l1(p_a_bg.detach(), p_b_bg, zero_mask, cons_mask_only=True)
+    assert float(empty_cons.item()) == 0.0 and torch.isfinite(empty_cons)
+
+    fp32_mask_audit = verify_fp32_twopass_vs_joint_gradients(
+        grad_accum=4, lambda_cons=0.2, cons_mask_only=True, seed=231
+    )
+    assert fp32_mask_audit["cons_mask_only"] is True
+    assert fp32_mask_audit["max_abs_grad_diff"] < 1e-5, fp32_mask_audit
+    assert fp32_mask_audit["rel_l2_grad_diff"] < 1e-6, fp32_mask_audit
+    print(
+        "[PASS] Test (h): Mask-only consistency zero background grad, empty-mask guard, and "
+        f"4-accum FP32 parity (max_diff={fp32_mask_audit['max_abs_grad_diff']:.2e}, "
+        f"rel_l2={fp32_mask_audit['rel_l2_grad_diff']:.2e})"
+    )
+
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="LoRA adapters and text-loss utilities for DoSSR.")
-    parser.add_argument("--run-cpu-tests", action="store_true", help="Run CPU unit tests (a)-(g)")
+    parser.add_argument("--run-cpu-tests", action="store_true", help="Run CPU unit tests (a)-(h)")
     parser.add_argument(
         "--verify-fp32-gradients",
         action="store_true",
@@ -825,6 +899,10 @@ def main(argv: list[str] | None = None) -> int:
         for accum in (1, 4):
             res = verify_fp32_twopass_vs_joint_gradients(grad_accum=accum, lambda_cons=0.2, seed=231)
             print(json.dumps(res, indent=2))
+        res_mask = verify_fp32_twopass_vs_joint_gradients(
+            grad_accum=4, lambda_cons=0.2, cons_mask_only=True, seed=231
+        )
+        print(json.dumps(res_mask, indent=2))
     if args.audit_eta_schedule:
         print("\n=== DoSSR trunc_12 & SpacedSampler Schedule Audit ===")
         print(json.dumps(audit_dossr_eta_and_timesteps(), indent=2))

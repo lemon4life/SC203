@@ -1,6 +1,12 @@
 # Project Plans Index
 
-## Active / Current Phase 2 Plans
+## Active / Phase 3 Final Report Plans
+
+| File | Description | Status |
+|---|---|---|
+| [`../team_plan_phase3_final_report.md`](../team_plan_phase3_final_report.md) | Balanced Phase 3 & Final Report team task plan (mask-only `L_cons`, `t <= 499` gating, `LoRA 1`, CCSR/TADiSR check, `seed=777`, held-out `RealCE/val` + `RealSRVal_crop128`, 95% CIs, Overleaf draft). | **Active** |
+
+## Completed Phase 2 Plans
 
 | File | Description | Status |
 |---|---|---|

@@ -38,6 +38,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from src.lora_text_loss import (  # noqa: E402
     boxes_to_hr_mask,
+    compute_consistency_l1,
     downsample_mask_to_latent,
     get_lora_parameters,
     inject_lora_adapters,
@@ -286,6 +287,7 @@ def run_controlldm_fp32_grad_check(
     alpha_text: float = 5.0,
     lambda_cons: float = 0.2,
     alpha_cons_text: float = 5.0,
+    cons_mask_only: bool = False,
     latent_size: int = 32,
     seed: int = 231,
 ) -> dict[str, Any]:
@@ -325,11 +327,17 @@ def run_controlldm_fp32_grad_check(
         p_a_j = model.predict_x0_out_mix(x_hr_lat, c_latent, cond, t, noise=noise_a).float()
         p_b_j = model.predict_x0_out_mix(x_hr_lat, c_latent, cond, t, noise=noise_b).float()
         w_rec = _build_text_weight_map(mask_lat, alpha_text)
-        w_cons = _build_text_weight_map(mask_lat, alpha_cons_text)
+        cons_term = compute_consistency_l1(
+            p_a_j,
+            p_b_j,
+            mask_lat,
+            alpha_cons_text=alpha_cons_text,
+            cons_mask_only=cons_mask_only,
+        )
         joint_loss = (
             0.5 * (w_rec * (p_a_j - x_hr_lat).abs()).mean()
             + 0.5 * (w_rec * (p_b_j - x_hr_lat).abs()).mean()
-            + float(lambda_cons) * (w_cons * (p_a_j - p_b_j).abs()).mean()
+            + float(lambda_cons) * cons_term
         )
         joint_loss.backward()
         joint_loss_val = float(joint_loss.detach().item())
@@ -349,6 +357,7 @@ def run_controlldm_fp32_grad_check(
             alpha_text=alpha_text,
             lambda_cons=lambda_cons,
             alpha_cons_text=alpha_cons_text,
+            cons_mask_only=cons_mask_only,
             loss_scale=1.0,
             cons_active=True,
         )
@@ -378,6 +387,7 @@ def run_controlldm_fp32_grad_check(
         rel_l2 = diff_norm / joint_norm if joint_norm > 0.0 else diff_norm
         return {
             "precision": "fp32",
+            "cons_mask_only": bool(cons_mask_only),
             "latent_size": latent_size,
             "num_lora_tensors": len(lora_params),
             "nonzero_grad_tensors": n_nonzero,
@@ -442,6 +452,9 @@ def run_training_loop(
     alpha_text: float,
     lambda_cons: float,
     alpha_cons_text: float,
+    cons_mask_only: bool = False,
+    sample_t_min: int = 0,
+    sample_t_max: int | None = None,
     cons_t_min: int = 0,
     cons_t_max: int | None = None,
     seed: int,
@@ -461,6 +474,12 @@ def run_training_loop(
         variant, alpha_text, lambda_cons, alpha_cons_text
     )
     model_num_t = int(getattr(model, "num_timesteps", 1000))
+    sample_t_min_val = max(0, int(sample_t_min))
+    sample_t_max_val = (model_num_t - 1) if sample_t_max is None else int(sample_t_max)
+    if sample_t_min_val > sample_t_max_val or sample_t_max_val >= model_num_t:
+        raise ValueError(
+            f"Invalid sample_t window [{sample_t_min_val}, {sample_t_max_val}] for num_timesteps={model_num_t}"
+        )
     cons_t_min_val = max(0, int(cons_t_min))
     cons_t_max_val = (model_num_t - 1) if cons_t_max is None else int(cons_t_max)
     if cons_t_min_val > cons_t_max_val:
@@ -479,7 +498,8 @@ def run_training_loop(
     print(
         f"[{variant}] Start training: max_steps={max_steps} optimizer updates x grad_accum={grad_accum} "
         f"= {total_expected_minibatches} minibatches ({total_expected_minibatches * num_noise_samples} noise forwards) | "
-        f"alpha_text={alpha_text_val} | lambda_cons={lambda_cons_val} | "
+        f"alpha_text={alpha_text_val} | lambda_cons={lambda_cons_val} | cons_mask_only={bool(cons_mask_only)} | "
+        f"sample_t_window=[{sample_t_min_val}, {sample_t_max_val}] | "
         f"cons_t_window=[{cons_t_min_val}, {cons_t_max_val}] | seed={seed} | precision={precision}",
         flush=True,
     )
@@ -510,6 +530,8 @@ def run_training_loop(
             "global_l1": 0.0,
             "text_l1": 0.0,
             "cons_loss": 0.0,
+            "cons_weighted_loss": 0.0,
+            "mask_active_frac": 0.0,
         }
         step_t_list: list[int] = []
         step_cons_active = 0
@@ -536,7 +558,7 @@ def run_training_loop(
                         mask_hr, latent_h=x_hr_lat.shape[-2], latent_w=x_hr_lat.shape[-1]
                     )
                     t = torch.randint(
-                        0, model.num_timesteps, (x_hr_lat.shape[0],), device=device
+                        sample_t_min_val, sample_t_max_val + 1, (x_hr_lat.shape[0],), device=device
                     ).long()
                     noise_a = torch.randn_like(x_hr_lat)
                     noise_b = torch.randn_like(x_hr_lat)
@@ -563,6 +585,7 @@ def run_training_loop(
                     alpha_text=alpha_text_val,
                     lambda_cons=lambda_cons_val,
                     alpha_cons_text=alpha_cons_val,
+                    cons_mask_only=cons_mask_only,
                     loss_scale=1.0 / float(grad_accum),
                     cons_active=is_cons_active,
                     loss_backward_fn=(
@@ -601,6 +624,8 @@ def run_training_loop(
             "global_l1": round(accum_metrics["global_l1"], 6),
             "text_l1": round(accum_metrics["text_l1"], 6),
             "cons_loss": round(accum_metrics["cons_loss"], 6),
+            "cons_weighted_loss": round(accum_metrics["cons_weighted_loss"], 6),
+            "mask_active_frac": round(accum_metrics["mask_active_frac"], 4),
             "t_sampled": "|".join(str(tv) for tv in step_t_list),
             "cons_active_count": step_cons_active,
             "cons_active_ratio": round(step_cons_active / float(grad_accum), 4),
@@ -619,7 +644,8 @@ def run_training_loop(
                 f"[{variant}] step={step}/{max_steps} (mb={total_minibatches}) | t={step_t_list} "
                 f"| cons_act={step_cons_active}/{grad_accum} (cum={100.0 * row['cons_active_cum_ratio']:.1f}%) "
                 f"| total={row['total_loss']:.4f} | rec={row['rec_loss']:.4f} | text_l1={row['text_l1']:.4f} "
-                f"| cons={row['cons_loss']:.4f} | {row['step_time_sec']:.2f}s/step "
+                f"| cons={row['cons_loss']:.4f} | lam*cons={row['cons_weighted_loss']:.4f} "
+                f"| mask={100.0 * row['mask_active_frac']:.1f}% | {row['step_time_sec']:.2f}s/step "
                 f"| peak_vram={peak_alloc:.2f} GiB",
                 flush=True,
             )
@@ -636,6 +662,9 @@ def run_training_loop(
                     "rank": rank,
                     "alpha": alpha,
                     "lambda_cons": lambda_cons_val,
+                    "cons_mask_only": bool(cons_mask_only),
+                    "sample_t_min": sample_t_min_val,
+                    "sample_t_max": sample_t_max_val,
                     "cons_t_min": cons_t_min_val,
                     "cons_t_max": cons_t_max_val,
                 },
@@ -652,6 +681,9 @@ def run_training_loop(
             "rank": rank,
             "alpha": alpha,
             "lambda_cons": lambda_cons_val,
+            "cons_mask_only": bool(cons_mask_only),
+            "sample_t_min": sample_t_min_val,
+            "sample_t_max": sample_t_max_val,
             "cons_t_min": cons_t_min_val,
             "cons_t_max": cons_t_max_val,
         },
@@ -666,6 +698,7 @@ def run_training_loop(
     n_lt_500 = sum(1 for tv in all_sampled_t if tv < 500)
     n_in_window = sum(1 for tv in all_sampled_t if cons_t_min_val <= tv <= cons_t_max_val)
     t_stats = {
+        "sample_t_window": [sample_t_min_val, sample_t_max_val],
         "total_minibatches": total_minibatches,
         "t_min_sampled": min(all_sampled_t),
         "t_max_sampled": max(all_sampled_t),
@@ -707,6 +740,9 @@ def run_training_loop(
         "alpha_text": alpha_text_val,
         "lambda_cons": lambda_cons_val,
         "alpha_cons_text": alpha_cons_val,
+        "cons_mask_only": bool(cons_mask_only),
+        "sample_t_min": sample_t_min_val,
+        "sample_t_max": sample_t_max_val,
         "cons_t_min": cons_t_min_val,
         "cons_t_max": cons_t_max_val,
         "timestep_and_consistency_stats": t_stats,
@@ -825,27 +861,31 @@ def run_dry_run_cpu() -> int:
         assert sample0["txt"] == ""
         assert float(sample0["mask_hr"].sum().item()) == 64 * 32
 
-        for tag, variant, alpha_t, l_cons, t_max_val in (
-            ("lora2", "lora2", 5.0, 0.0, None),
-            ("lora3_full", "lora3", 5.0, 0.2, None),
-            ("lora3_t499", "lora3", 5.0, 0.2, 499),
+        for tag, variant, alpha_t, l_cons, s_t_max, c_t_max, c_mask_only in (
+            ("lora1_t499", "lora1", 1.0, 0.0, 499, 499, False),
+            ("lora2", "lora2", 5.0, 0.0, None, None, False),
+            ("lora3_full", "lora3", 5.0, 0.2, None, None, False),
+            ("lora3_t499", "lora3", 5.0, 0.2, None, 499, False),
+            ("lora3_t499_maskonly", "lora3", 5.0, 0.2, 499, 499, True),
         ):
             loader = DataLoader(ds, batch_size=1, shuffle=False)
             mock_model = _MockControlLDM()
             mock_model.eval()
             inject_lora_adapters(mock_model, rank=2, alpha=4.0)
             fp32_check = None
-            if tag == "lora3_t499":
+            if tag in ("lora3_t499", "lora3_t499_maskonly"):
                 fp32_check = run_controlldm_fp32_grad_check(
                     mock_model,
                     device="cpu",
                     alpha_text=alpha_t,
                     lambda_cons=l_cons,
                     alpha_cons_text=alpha_t,
+                    cons_mask_only=c_mask_only,
                     latent_size=8,
                     seed=231,
                 )
                 assert fp32_check["max_abs_grad_diff"] < 1e-5, fp32_check
+                assert fp32_check["cons_mask_only"] is c_mask_only
             out_dir = tmp / f"out_{tag}"
             summary = run_training_loop(
                 model=mock_model,
@@ -861,8 +901,11 @@ def run_dry_run_cpu() -> int:
                 alpha_text=alpha_t,
                 lambda_cons=l_cons,
                 alpha_cons_text=alpha_t,
+                cons_mask_only=c_mask_only,
+                sample_t_min=0,
+                sample_t_max=s_t_max,
                 cons_t_min=0,
-                cons_t_max=t_max_val,
+                cons_t_max=c_t_max,
                 seed=231,
                 device="cpu",
                 precision="fp32",
@@ -872,6 +915,9 @@ def run_dry_run_cpu() -> int:
                 fp32_grad_audit=fp32_check,
             )
             assert (out_dir / "lora_train_log.csv").is_file()
+            with (out_dir / "lora_train_log.csv").open("r", encoding="utf-8") as log_f:
+                header = next(csv.reader(log_f))
+                assert "cons_weighted_loss" in header and "mask_active_frac" in header
             assert (out_dir / "lora_run_manifest.json").is_file()
             assert (out_dir / "lora_weights_step_0002.pt").is_file()
             assert summary["total_minibatches"] == 16
@@ -881,6 +927,11 @@ def run_dry_run_cpu() -> int:
             elif tag == "lora3_t499":
                 assert summary["cons_t_max"] == 499
                 assert summary["fp32_grad_audit"] is not None
+            elif tag == "lora3_t499_maskonly":
+                assert summary["cons_mask_only"] is True
+                assert summary["sample_t_max"] == 499
+                assert summary["timestep_and_consistency_stats"]["t_max_sampled"] <= 499
+                assert summary["timestep_and_consistency_stats"]["cons_active_minibatches"] == 16
             weights_file = Path(summary["weights_path"])
             assert weights_file.is_file()
             fresh = _MockControlLDM()
@@ -960,6 +1011,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--alpha-text", type=float, default=None)
     parser.add_argument("--lambda-cons", type=float, default=None)
     parser.add_argument("--alpha-cons-text", type=float, default=None)
+    parser.add_argument(
+        "--cons-mask-only",
+        action="store_true",
+        help="Compute cross-noise consistency strictly inside the pooled HR text mask M_lat == 1",
+    )
+    parser.add_argument("--sample-t-min", type=int, default=None, help="Minimum sampled training timestep t (inclusive)")
+    parser.add_argument("--sample-t-max", type=int, default=None, help="Maximum sampled training timestep t (inclusive, e.g. 499)")
     parser.add_argument("--cons-t-min", type=int, default=None, help="Minimum timestep t (inclusive) enabling consistency loss")
     parser.add_argument("--cons-t-max", type=int, default=None, help="Maximum timestep t (inclusive) enabling consistency loss, e.g. 499")
     parser.add_argument("--image-size", type=int, default=None)
@@ -1030,6 +1088,10 @@ def main(argv: list[str] | None = None) -> int:
     alpha_text = float(pick("alpha_text", args.alpha_text, 1.0 if variant == "lora1" else 5.0))
     lambda_cons = float(pick("lambda_cons", args.lambda_cons, 0.5 if variant == "lora3" else 0.0))
     alpha_cons_text = float(pick("alpha_cons_text", args.alpha_cons_text, alpha_text))
+    cons_mask_only = bool(args.cons_mask_only or lora_cfg.get("cons_mask_only", False))
+    sample_t_min = int(pick("sample_t_min", args.sample_t_min, 0))
+    sample_t_max_raw = pick("sample_t_max", args.sample_t_max, None)
+    sample_t_max = int(sample_t_max_raw) if sample_t_max_raw is not None else None
     cons_t_min = int(pick("cons_t_min", args.cons_t_min, 0))
     cons_t_max_raw = pick("cons_t_max", args.cons_t_max, None)
     cons_t_max = int(cons_t_max_raw) if cons_t_max_raw is not None else None
@@ -1079,6 +1141,7 @@ def main(argv: list[str] | None = None) -> int:
             alpha_text=alpha_text,
             lambda_cons=lambda_cons,
             alpha_cons_text=alpha_cons_text,
+            cons_mask_only=cons_mask_only,
             latent_size=32,
             seed=seed,
         )
@@ -1098,6 +1161,9 @@ def main(argv: list[str] | None = None) -> int:
         alpha_text=alpha_text,
         lambda_cons=lambda_cons,
         alpha_cons_text=alpha_cons_text,
+        cons_mask_only=cons_mask_only,
+        sample_t_min=sample_t_min,
+        sample_t_max=sample_t_max,
         cons_t_min=cons_t_min,
         cons_t_max=cons_t_max,
         seed=seed,
