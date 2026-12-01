@@ -1,0 +1,402 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme{Madrid}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+% Custom Team Palette
+\definecolor{PrimaryBlue}{RGB}{24,58,104}
+\definecolor{AccentOrange}{RGB}{196,88,24}
+\definecolor{LightTint}{RGB}{238,243,250}
+
+\setbeamercolor{structure}{fg=PrimaryBlue}
+\setbeamercolor{palette primary}{bg=PrimaryBlue,fg=white}
+\setbeamercolor{palette secondary}{bg=PrimaryBlue!82!black,fg=white}
+\setbeamercolor{palette tertiary}{bg=AccentOrange!88!black,fg=white}
+\setbeamercolor{titlelike}{bg=PrimaryBlue,fg=white}
+\setbeamercolor{block title}{bg=PrimaryBlue,fg=white}
+\setbeamercolor{block body}{bg=LightTint,fg=black}
+\setbeamercolor{block title alerted}{bg=AccentOrange,fg=white}
+\setbeamercolor{block body alerted}{bg=orange!8,fg=black}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{blocks}[rounded][shadow=false]
+
+\title[Text-Mask Consistency LoRA for DoSSR]{Text-Region Cross-Noise Consistency LoRA for\texorpdfstring{\\}{ }Seed-Robust Real-World Super-Resolution}
+\subtitle{SC203 Scientific Methods — Final Presentation (Skeleton)}
+\author[Team 1: LEMMEPASS]{%
+  Hoang Nguyen Anh (25125002) \and Huynh Tran Gia H\^an (25125042)\texorpdfstring{\\}{, }%
+  Ho Quang Minh (25125060) \and Nguyen Phan Minh Nhat (25125033)%
+}
+\institute[Class 25A02]{Team 1 (\texttt{LEMMEPASS}) \quad|\quad Class 25A02 \quad|\quad Mentor: Dr.\ Thuan}
+\date{December 2026}
+
+\begin{document}
+
+% --- SLIDE 1: TITLE ---
+\begin{frame}
+\titlepage
+\end{frame}
+
+% --- SLIDE 2: MOTIVATION & RESEARCH QUESTION ---
+\begin{frame}{Motivation \& Research Question}
+\begin{block}{Core Research Question}
+Does enforcing \textbf{cross-noise prediction consistency strictly inside text regions} during LoRA fine-tuning reduce \textbf{text restoration error (Box Error Rate)} and \textbf{cross-seed sensitivity} without harming image quality?
+\end{block}
+\vspace{0.3em}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\textbf{Why This Problem Matters}
+\begin{itemize}
+    \item Diffusion SR models (DoSSR) produce crisp details, yet restored scene text changes across random seeds.
+    \item Small glyph/stroke shifts turn readable text into OCR errors (hallucination vs.\ bicubic blur).
+    \item \texttt{L\_cons (1/5)} still penalizes background pixels, diluting focus on thin text strokes.
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\textbf{Our Focus vs.\ Related Diffusion SR}
+\begin{itemize}
+    \item \textbf{CCSR~\cite{sun2024ccsr}:} Non-uniform diffusion schedule.
+    \item \textbf{PNFS~\cite{jiang2025pnfs}:} Inference-time predictive noise fusion.
+    \item \textbf{TADiSR~\cite{hu2025tadIsr}:} Joint text segmentation decoder.
+    \item \textbf{Ours:} Train-time LoRA ($r=8$) + text-mask-only $\mathcal{L}_{\text{cons}}$; \textbf{inference stays mask-free, 1-pass, 5 steps}.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% --- SLIDE 3: PIPELINE OVERVIEW (TIKZ) ---
+\begin{frame}{Method Overview: Train-Time Mask vs.\ Mask-Free Inference}
+\centering
+\resizebox{0.97\textwidth}{!}{
+\begin{tikzpicture}[
+    node distance=0.65cm and 0.65cm,
+    box/.style={draw, rounded corners=3pt, minimum height=0.72cm, align=center, font=\footnotesize, inner sep=4pt, fill=white},
+    trbox/.style={box, fill=blue!6, draw=blue!45!black},
+    infbox/.style={box, fill=green!6, draw=green!45!black},
+    lossbox/.style={box, fill=orange!9, draw=orange!65!black},
+    arr/.style={-{Stealth[length=2.2mm]}, thick}
+]
+% Training Row 1
+\node[trbox] (in_lr) {LR ($128^2$)\\+ HR ($512^2$)};
+\node[trbox, right=0.75cm of in_lr] (noise) {Shared $t \le 499$\\Draws $\epsilon_a, \epsilon_b$};
+\node[trbox, right=0.75cm of noise] (unet) {Frozen DoSSR + LoRA ($r=8$)\\Two-Pass ($\hat{x}_0^{(a)}, \hat{x}_0^{(b)}$)};
+\node[lossbox, right=0.85cm of unet] (rec) {$\mathcal{L}_{\text{rec}}(w_{\text{rec}}, x_0)$\\Full-image HR};
+\node[trbox, right=0.75cm of rec] (upd) {AdamW Update\\($+0.00$ GiB VRAM)};
+
+% Training Row 2
+\node[trbox, below=0.72cm of in_lr] (in_mask) {HR Boxes\\$\to M_{\text{lat}}$ ($64^2$)};
+\node[lossbox, below=0.72cm of rec] (cons) {$\mathcal{L}_{\text{cons}}^{\text{mask}}(M_{\text{lat}})$\\Text-only, $\lambda_{\text{cons}}$};
+
+\draw[arr] (in_lr) -- (noise);
+\draw[arr] (noise) -- (unet);
+\draw[arr] (unet) -- (rec);
+\draw[arr] (unet.south) -- ++(0,-0.44) -| ([xshift=-0.25cm]cons.north);
+\draw[arr] (in_mask.east) -- (cons.west);
+\draw[arr] ([xshift=0.35cm]in_mask.north) |- ([yshift=-0.37cm]unet.south) -| ([xshift=-0.25cm]rec.south);
+\draw[arr] (rec) -- (upd);
+\draw[arr] (cons.east) -| (upd.south);
+
+\node[font=\footnotesize\bfseries, anchor=south west] at ([yshift=0.2cm]in_lr.west |- unet.north) {(a) Training Phase (HR Image + Text Box Mask Used Only During Training)};
+
+% Inference Row
+\node[infbox, below=1.55cm of in_mask] (test_lr) {Test LR Only\\($128^2$, prompt \texttt{""})};
+\node[infbox, right=1.0cm of test_lr] (test_prep) {RealESRNet\\+ $E_{\text{cond}}$};
+\node[infbox, right=1.0cm of test_prep] (test_samp) {5-Step \texttt{SpacedSampler}\\$t \in \{499,399,299,200,100\}$\\Base + Trained LoRA};
+\node[infbox, right=1.0cm of test_samp] (test_out) {SR Output ($512^2$)\\No Mask Needed};
+
+\draw[arr] (test_lr) -- (test_prep);
+\draw[arr] (test_prep) -- (test_samp);
+\draw[arr] (test_samp) -- (test_out);
+
+\node[font=\footnotesize\bfseries, anchor=south west] at ([yshift=0.2cm]test_lr.west |- test_samp.north) {(b) Deployment / Held-Out Evaluation Inference (Strictly Mask-Free)};
+\end{tikzpicture}
+}
+\end{frame}
+
+% --- SLIDE 4: TIMESTEP AUDIT ---
+\begin{frame}{DoSSR Schedule Audit: Why Timestep Domain $t \le 499$ Matters}
+\begin{columns}[T]
+\begin{column}{0.52\textwidth}
+\textbf{Exact \texttt{trunc\_12} Forward Equations ($T=1000, t_1=500$)}
+\begin{align*}
+x_{\text{rect}}(t) &= \eta_t\,\hat{x}_{\text{LR}} + (1 - \eta_t)\,x_0 \\
+x_t(\epsilon) &= \sqrt{\bar{\alpha}_t}\,x_{\text{rect}}(t) + \sqrt{1 - \bar{\alpha}_t}\,\epsilon \\
+\hat{x}_0(\epsilon) &= \frac{x_t(\epsilon)}{\sqrt{\bar{\alpha}_t}} - \sqrt{\frac{1}{\bar{\alpha}_t} - 1}\;\hat{\epsilon}_\theta(x_t(\epsilon), t, c)
+\end{align*}
+\begin{itemize}\small
+    \item For $t \ge 500$: $1-\eta_t \equiv 0 \implies x_{\text{rect}}(t)=\hat{x}_{\text{LR}}$ carries \textbf{zero HR signal}.
+    \item 5-step \texttt{SpacedSampler} only visits $t \in \{499, 399, 299, 200, 100\}$.
+    \item Phase-3 samples $t \sim \mathcal{U}\{0,\dots,499\}$ so all $2{,}000$ updates train on active timesteps.
+\end{itemize}
+\end{column}
+\begin{column}{0.45\textwidth}
+\textbf{Verified Schedule Values (\texttt{float64})}
+\vspace{0.3em}
+\begin{table}
+\centering\scriptsize
+\begin{tabular}{rcc}
+\toprule
+$t$ & $1-\eta_t$ & $\sqrt{\bar{\alpha}_t}$ \\
+\midrule
+0 & 1.0000 & 0.9996 \\
+100 & 0.9036 & 0.9456 \\
+200 & 0.6530 & 0.8682 \\
+299 & 0.3470 & 0.7695 \\
+399 & 0.0964 & 0.6528 \\
+499 & $2.47\times 10^{-6}$ & 0.5269 \\
+500 & \textbf{0} & 0.5257 \\
+999 & \textbf{0} & 0.0683 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{column}
+\end{columns}
+\end{frame}
+
+% --- SLIDE 5: MASK-ONLY LOSS & TWO-PASS BACKWARD ---
+\begin{frame}{Text-Mask-Only Consistency \& Memory-Free Two-Pass Backward}
+\begin{columns}[T]
+\begin{column}{0.53\textwidth}
+\textbf{Loss Formulations ($\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{rec}} + \lambda_{\text{cons}}\mathcal{L}_{\text{cons}}$)}
+\begin{itemize}\small
+    \item Full-image HR supervision ($\alpha_{\text{text}}=5$ inside $M_{\text{lat}}$):
+    \[
+    \mathcal{L}_{\text{rec}} = \frac{1}{2}\Big(\|w_{\text{rec}}\odot(\hat{x}_0^{(a)}-x_0)\|_1 + \|w_{\text{rec}}\odot(\hat{x}_0^{(b)}-x_0)\|_1\Big)
+    \]
+    \item Legacy $1/5$ weighted consistency (penalizes background):
+    \[
+    \mathcal{L}_{\text{cons}}^{1/5} = \|(1+4M_{\text{lat}})\odot(\hat{x}_0^{(a)}-\hat{x}_0^{(b)})\|_1
+    \]
+    \item \textbf{Proposed Mask-Only Consistency ($M_{\text{lat}}=1$ only):}
+    \[
+    \mathcal{L}_{\text{cons}}^{\text{mask}} = \frac{\sum M_{\text{lat}}\,\big|\hat{x}_0^{(a)} - \hat{x}_0^{(b)}\big|}{\sum M_{\text{lat}}\cdot C + \varepsilon} \quad (0 \text{ if } \sum M_{\text{lat}}=0)
+    \]
+\end{itemize}
+\end{column}
+\begin{column}{0.44\textwidth}
+\textbf{Exact Two-Pass Chain-Rule Backward}
+\begin{enumerate}\small
+    \item \texttt{no\_grad}: compute detached $\tilde{x}_0^{(b)}$.
+    \item \textbf{Pass 1}: backprop $\frac{1}{2}\mathcal{L}_{\text{rec}}(\hat{x}_0^{(a)}) + \lambda_{\text{cons}}\mathcal{L}_{\text{cons}}(\hat{x}_0^{(a)},\tilde{x}_0^{(b)})$ $\to$ free graph.
+    \item \textbf{Pass 2}: backprop $\frac{1}{2}\mathcal{L}_{\text{rec}}(\hat{x}_0^{(b)}) + \lambda_{\text{cons}}\mathcal{L}_{\text{cons}}(\hat{x}_0^{(b)},\tilde{x}_0^{(a)})$.
+\end{enumerate}
+\vspace{0.3em}
+\begin{alertblock}{FP32 Verification \& Calibration}
+\small
+\begin{itemize}
+    \item Peak VRAM overhead: \textbf{$+0.00$ GiB} ($8.04 / 8.52$~GiB).
+    \item Live \texttt{ControlLDM} FP32 diff: $9.54\times 10^{-8}$ loss / $1.93\times 10^{-7}$ max grad diff.
+    \item New normalization shifts $\mathcal{L}_{\text{cons}}$ scale $\implies$ re-tune $\lambda_{\text{cons}}$ on val using logged magnitudes.
+\end{itemize}
+\end{alertblock}
+\end{column}
+\end{columns}
+\end{frame}
+
+% --- SLIDE 6: DATASETS & PROTOCOL ---
+\begin{frame}{Datasets, Leak-Free Splits \& Evaluation Protocol}
+\begin{columns}[T]
+\begin{column}{0.49\textwidth}
+\textbf{Zero-Leakage Data Partitioning}
+\begin{itemize}\small
+    \item \textbf{\texttt{RealCE/train} ($645$ pairs $\to$ $80/20$ by scene):}
+    \begin{itemize}\scriptsize
+        \item \textbf{Internal Train:} $516$ pairs/scenes.
+        \item \textbf{Internal Val:} $129$ scenes $\to$ $30$ patches ($154$ all / $63$ HR-solvable boxes) for tuning \& ablation.
+    \end{itemize}
+    \item \textbf{Strictly Held-Out Test Sets (Run ONCE):}
+    \begin{itemize}\scriptsize
+        \item Official \textbf{\texttt{RealCE/val}} ($300$ pairs, untouched).
+        \item Cross-dataset \textbf{\texttt{RealSRVal\_crop128}} ($100$ pairs).
+    \end{itemize}
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\textbf{Standardized Metrics \& Training Setup}
+\begin{itemize}\small
+    \item \textbf{LoRA Setup:} rank $r=8$ ($1.66$M / $1.33$B params), \texttt{grad\_accum=4}, $K=2$, $2{,}000$ steps, \texttt{lr=$10^{-4}$}, empty prompt \texttt{""}.
+    \item \textbf{2nd Training Seed:} \texttt{seed=777} alongside \texttt{seed=231}.
+    \item \textbf{OCR Protocol:} RapidOCR \texttt{--rec-only} \texttt{--rotate-vertical} \texttt{--upscale 2}, $10$ seeds ($42\text{--}51$).
+    \item \textbf{Primary Metric:} \textbf{Box Error Rate} (All \& HR-solvable) + CER, Seed Disag., LPIPS, $\text{PSNR}_Y$, $\text{SSIM}_Y$, + \textbf{95\% scene-clustered bootstrap CIs}.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% --- SLIDE 7: 3-QUESTION ABLATION ---
+\begin{frame}{Ablation Study on Internal Validation (30 Patches, 10 Seeds)}
+\begin{block}{Three Ablation Questions (2,000 Steps, \texttt{seed=231})}
+(Q1)~How much does gating $\mathcal{L}_{\text{rec}}$ to $t \le 499$ help? \quad (Q2)~How much does consistency help over \texttt{LoRA~2}? \quad (Q3)~How much does strictly text-mask-only $\mathcal{L}_{\text{cons}}$ improve over $1/5$ weighted $\mathcal{L}_{\text{cons}}$?
+\end{block}
+\vspace{0.3em}
+\centering
+\resizebox{0.98\textwidth}{!}{
+\begin{tabular}{lccccccc}
+\toprule
+Configuration & $t$ Domain & $\mathcal{L}_{\text{cons}}$ Form & Solv-63 BoxErr $\downarrow$ & All-154 BoxErr $\downarrow$ & Solv-63 CER $\downarrow$ & Disag $\downarrow$ & LPIPS / $\text{PSNR}_Y$ \\
+\midrule
+Bicubic $\times 4$ & --- & None & 55.56\% & 80.52\% & 0.4184 & --- & 0.5888 / 18.4606 \\
+Base DoSSR (step~0) & --- & None & 69.21\% & 86.36\% & 0.4887 & 36.90\% & 0.3928 / 17.6307 \\
+\midrule
+Phase-2 LoRA~2 (\texttt{st1600}) & $[0,999]$ & None & 77.46\% & 90.06\% & 0.5759 & 50.26\% & 0.4091 / 17.5143 \\
+Phase-2 LoRA~3 (\texttt{st1600}) & $[0,999] / \le 499$ & $1/5$ weighted & 74.13\% & 88.64\% & 0.5488 & 46.98\% & 0.4252 / 17.7842 \\
+\midrule
+Phase-3 LoRA~1 (unweighted) & $[0,499]$ & None & --- & --- & --- & --- & --- \\
+Phase-3 LoRA~2 (Q1: gating $\mathcal{L}_{\text{rec}}$) & $[0,499]$ & None & --- & --- & --- & --- & --- \\
+Phase-3 LoRA~3 (Q2: $+1/5$ cons.) & $[0,499]$ & $1/5$ weighted & --- & --- & --- & --- & --- \\
+Phase-3 LoRA~3 (Q3: $+$ mask-only) & $[0,499]$ & Mask-only ($\lambda^*$) & --- & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+}
+\end{frame}
+
+% --- SLIDE 8: VALIDATION CURVES ---
+\begin{frame}{Validation Trajectories (0--2,000 Optimizer Steps, Placeholder)}
+\centering
+\includegraphics[width=0.61\textwidth]{figures/phase2_curve1_ocr_boxerr_cer.png}\\[2pt]
+\includegraphics[width=0.61\textwidth]{figures/phase2_curve2_disag_lpips_pairpx.png}\\[2pt]
+{\scriptsize \emph{Placeholder from Phase-2 ($t\in[0,999]$); will be replaced with Phase-3 $t\le 499$ and Mask-Only curves.}}
+\end{frame}
+
+% --- SLIDE 9: MAIN HELD-OUT RESULTS ---
+\begin{frame}{Held-Out Results: \texttt{RealCE/val} (300) \& \texttt{RealSRVal\_crop128} (100)}
+\centering
+\resizebox{0.99\textwidth}{!}{
+\begin{tabular}{lcccccccccc}
+\toprule
+& \multicolumn{7}{c}{Held-Out \texttt{RealCE/val} ($300$ pairs)} & \multicolumn{3}{c}{\texttt{RealSRVal\_crop128} ($100$ pairs)} \\
+\cmidrule(lr){2-8} \cmidrule(lr){9-11}
+Method & All BoxErr & Solv BoxErr & Solv CER & Disag & LPIPS & $\text{PSNR}_Y$ & $\text{SSIM}_Y$ & All BoxErr & Solv BoxErr & LPIPS \\
+\midrule
+HR Ceiling & --- & 0.00\% & 0.0000 & --- & 0.0000 & --- & --- & --- & 0.00\% & 0.0000 \\
+Bicubic $\times 4$ & --- & --- & --- & --- & --- & --- & --- & --- & --- & 0.4563 \\
+Base DoSSR (unmodified) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
+LoRA~1 ($\alpha_{\text{text}}=1$, orig.\ loss) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
+LoRA~2 ($\alpha_{\text{text}}=5$, text-weighted) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
+LoRA~3 Proposed (\texttt{seed=231}) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
+LoRA~3 Proposed (\texttt{seed=777}) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
+External Baseline (CCSR / TADiSR, opt.) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
+\midrule
+Paired $\Delta$ Proposed vs.\ LoRA~2 [95\% CI] & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
+Paired $\Delta$ Proposed vs.\ Base DoSSR [95\% CI] & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+}
+\vspace{0.5em}
+\raggedright\footnotesize
+\emph{Frozen before test:} checkpoint step and $\lambda_{\text{cons}}$ locked strictly on 30-patch internal val before running once on held-out sets.
+\end{frame}
+
+% --- SLIDE 10: CATEGORY BREAKDOWN ---
+\begin{frame}{Category Breakdown: Numeric, Latin, CJK \& Border Boxes}
+\centering
+\resizebox{0.96\textwidth}{!}{
+\begin{tabular}{lcccc}
+\toprule
+Method / Checkpoint & \texttt{numeric\_or\_date} & \texttt{latin\_only} & \texttt{border\_touching} ($\le 16$px) & \texttt{cjk\_signage} \\
+\midrule
+\multicolumn{5}{l}{\emph{Current Phase-2 Internal Val Reference (Solvable-63: BoxErr / Mean CER) — Replace with Held-Out \texttt{RealCE/val}:}} \\
+Bicubic $\times 4$ & 70.8\% / 0.4863 & 37.5\% / 0.2147 & 59.3\% / 0.5049 & 60.0\% / 0.4721 \\
+Base DoSSR & 72.1\% / 0.5347 & 61.9\% / 0.2914 & 79.3\% / 0.5918 & 75.4\% / 0.5817 \\
+LoRA~2 (\texttt{st1600}) & 77.1\% / 0.5581 & 68.8\% / 0.3991 & 85.6\% / 0.6701 & 85.4\% / 0.6834 \\
+LoRA~3 (\texttt{st1600}, $\lambda=0.2, 1/5$) & 75.4\% / 0.5440 & 66.2\% / 0.3899 & 82.2\% / 0.6405 & 80.6\% / 0.6387 \\
+\midrule
+Phase-3 LoRA~3 Proposed (Mask-Only) & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+}
+\vspace{0.4em}
+\raggedright\small
+\begin{itemize}
+    \item Track whether mask-only $\mathcal{L}_{\text{cons}}$ improves thin punctuation/digits (\texttt{numeric\_or\_date}) without edge blur (\texttt{border\_touching}) and improves dense \texttt{cjk\_signage}.
+\end{itemize}
+\end{frame}
+
+% --- SLIDE 11: QUALITATIVE VISUAL CROPS ---
+\begin{frame}{Qualitative Crops (Same Image, Same Seed — Placeholder)}
+\centering
+\includegraphics[width=0.92\textwidth]{figures/02_numeric_500meters_improved.png}\\
+{\scriptsize (a) Numeric/unit (\texttt{500meters}, \texttt{renew\_71} box~1) --- Success: consistency restores leading digit ``5''}\\[5pt]
+\includegraphics[width=0.92\textwidth]{figures/03_latin_paas.png}\\
+{\scriptsize (b) Latin (\texttt{paas}, \texttt{renew\_114} box~1) --- Success: consistency avoids ``Pees'' vowel collapse}\\[5pt]
+\includegraphics[width=0.92\textwidth]{figures/01_numeric_20240617.png}\\
+{\scriptsize (c) Thin date slashes (\texttt{2024/06/17}, \texttt{renew\_29} box~1) --- Failure mode on ultra-thin diagonal strokes}\\[4pt]
+{\scriptsize \emph{Columns (L--R): HR, Bicubic, Base DoSSR, LoRA 2 st1600, LoRA 3 (0.5), LoRA 3 st1600, LoRA 3 st2000 (seed=42). Will add LoRA 1 \& Mask-Only.}}
+\end{frame}
+
+% --- SLIDE 12: COMPUTE COST ---
+\begin{frame}{Compute, VRAM \& Training Cost Audit}
+\centering
+\resizebox{0.97\textwidth}{!}{
+\begin{tabular}{lcccccc}
+\toprule
+Run / Variant & GPU & Sampled $t$ & Peak VRAM (Alloc / Res) & Mean / p95 \texttt{s/step} & Est.\ Wall Time & Notes \\
+\midrule
+Phase-2 LoRA~2 (\texttt{s231}, 2,000st) & L4 & $[0,999]$ & 8.04 / 8.52 GiB & 4.7407 / 4.7931 s & 2.63 hr & $0\%$ cons.\ active \\
+Phase-2 LoRA~3 $1/5$ (\texttt{s231}, 2,000st) & L4 & $[0,999]$ & 8.04 / 8.52 GiB ($+0.00$) & 5.1035 / 5.4305 s & 2.84 hr & Gated $\mathcal{L}_{\text{cons}}$ only \\
+\midrule
+Phase-3 LoRA~1 ($t \le 499$, 2,000st) & --- & $[0,499]$ & --- & --- & --- & Unweighted baseline \\
+Phase-3 LoRA~2 ($t \le 499$, 2,000st) & --- & $[0,499]$ & --- & --- & --- & Gated $\mathcal{L}_{\text{rec}}$ \\
+Phase-3 LoRA~3 $1/5$ ($t \le 499$, 2,000st) & --- & $[0,499]$ & --- & --- & --- & Gate A comparison \\
+Phase-3 LoRA~3 Mask-Only ($t \le 499$, 2,000st) & --- & $[0,499]$ & --- & --- & --- & Proposed ($\lambda^*$) \\
+\bottomrule
+\end{tabular}
+}
+\vspace{0.5em}
+\begin{itemize}\small
+    \item \textbf{Parameter Efficiency:} Only $1{,}659{,}904$ LoRA parameters trained ($0.12\%$ of $1.33\text{B}$ DoSSR weights).
+    \item \textbf{Zero Inference Overhead:} Same 5-step single-pass latency at test time as Base DoSSR.
+\end{itemize}
+\end{frame}
+
+% --- SLIDE 13: LIMITATIONS & SCOPED CONCLUSIONS ---
+\begin{frame}{Limitations \& Evidence-Scoped Conclusions (Draft)}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\textbf{Scoped Conclusions (Fill After Held-Out Eval)}
+\begin{itemize}\small
+    \item \textbf{Q1 (Timestep Gating $t \le 499$):} \emph{[TBD from Gate A]}
+    \item \textbf{Q2/Q3 (Mask-Only Consistency):} \emph{[TBD from Gate B \& held-out \texttt{RealCE/val}]}
+    \item \textbf{Scope Rule:} Report improvements strictly relative to whichever baseline (\texttt{Base DoSSR} and/or \texttt{LoRA 2}/\texttt{LoRA 1}) is supported by held-out BoxErr and $95\%$ CIs.
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\textbf{Key Study Limitations}
+\begin{itemize}\small
+    \item Bounded training-seed variance ($2$ seeds: \texttt{231}, \texttt{777}).
+    \item Upstream RapidOCR ceiling errors on degraded/small crops.
+    \item Inherent diffusion sharpness vs.\ hallucination trade-off relative to Bicubic blur.
+    \item User study omitted as optional (or summarized if completed).
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% --- SLIDE 14: THANK YOU / Q&A ---
+\begin{frame}{Thank You \& Questions}
+\centering
+\vspace{0.8em}
+{\Large\bfseries Thank you for listening!}\\
+\vspace{0.6em}
+{\normalsize Team 1 (\texttt{LEMMEPASS}) — SC203 Scientific Methods, Class 25A02}\\
+\vspace{1.0em}
+\begin{block}{Key References}
+\scriptsize
+\begin{thebibliography}{9}
+\bibitem{sun2024ccsr}
+Sun et al., ``Improving the Stability and Efficiency of Diffusion Models for Content Consistent Super-Resolution,'' arXiv:2401.00877, 2024.
+\bibitem{jiang2025pnfs}
+Jiang et al., ``Restabilizing Diffusion Models with Predictive Noise Fusion Strategy for Image Super-Resolution,'' AAAI, 2025.
+\bibitem{hu2025tadIsr}
+Hu et al., ``Text-Aware Real-World Image Super-Resolution via Diffusion Model with Joint Segmentation Decoders,'' NeurIPS, 2025.
+\end{thebibliography}
+\end{block}
+\end{frame}
+
+\end{document}
