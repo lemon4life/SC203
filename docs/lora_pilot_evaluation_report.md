@@ -1,5 +1,8 @@
 # LoRA Pilot Evaluation Report (LoRA 2 vs. LoRA 3) on Real-CE ×4
 
+> [!NOTE]
+> This report covers the **earlier 400-step (`lambda_cons = 0.5`) pilot**. For the newer Phase 2 $\lambda_{\text{cons}} \in \{0.1, 0.2\}$ sweep, $t \le 499$ timestep gating, `Base DoSSR` comparison, and 2,000-step study, see [`docs/lora_phase2_mentor_report.md`](lora_phase2_mentor_report.md) and [`docs/project_update.tex`](project_update.tex).
+
 **Project:** SC203 Scientific Methods (Class 25A02) — Team 1 (`LEMMEPASS`)  
 **Date:** November 17, 2026  
 **Evaluation Benchmark:** Real-CE $\times 4$ Scene-Disjoint Validation Set (30 patches, 154 text boxes, 10 seeds: 42–51)  

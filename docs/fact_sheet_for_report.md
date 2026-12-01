@@ -1,9 +1,9 @@
-# Verified Fact Sheet for Group Assignments A4 & A5
+# Verified Fact Sheet for Group Assignments A4, A5 & Phase 2
 
 **Project:** SC203 Scientific Methods (Class 25A02) — Team 1 (`LEMMEPASS`)  
 **Repository & Branch:** `https://github.com/lemon4life/SC203` (`feat/baseline-runner`)  
 **Rule for Report Writers (Member 4 — Minh Nhật):**  
-- Every number cited in `A4` (*SOTA's Limitations*, due **Tue 10/11/2026 07:00**) and `A5` (*Baseline*, due **Tue 17/11/2026 07:00**) **must** come from a `VERIFIED` row below (or be explicitly marked `PENDING` / `ESTIMATE` until the log/CSV arrives).  
+- Every number cited in `A4` (*SOTA's Limitations*, submitted), `A5` (*Baseline*, submitted **Tue 17/11/2026**), and the Phase 2 Mentor Report (`docs/lora_phase2_mentor_report.md` / `docs/project_update.tex`) **must** come from a `VERIFIED` row below (or be explicitly marked `PENDING` / `ESTIMATE` until the log/CSV arrives).  
 - Do **not** invent numbers, and do **not** mix `2048x2048` accidental `test_HR` stress-test numbers with true `128x128 -> 512x512` `test_LR` baseline numbers.
 
 ---
@@ -154,13 +154,14 @@ The dataset-level metrics reported are:
 
 ---
 
-## 7. Active Pending Items (`UPDATED` Nov 16, 2026)
+## 7. Completed Deliverables & Remaining Items (`UPDATED` Dec 1, 2026)
 
-| Item | Owner | Current Status | Where Results Will Go |
+| Item | Owner | Current Status | Where Results Are Saved |
 | :--- | :--- | :---: | :--- |
 | **`Bicubic x4` Whole-Image Row (`PSNR/SSIM/LPIPS`)** | Member 1 / Member 4 | **`VERIFIED` (Nov 16, 2026)**; PSNR RGB 25.48 dB, SSIM RGB 0.7189, PSNR Y 27.11 dB, SSIM Y 0.7561, LPIPS 0.4563 on 100 `RealSRVal_crop128` pairs | `results/metrics_realsr_bicubic_x4_summary.csv` & `docs/A5_baseline.tex` (`Table 1`) |
-| **Unified Single-OCR Re-Run & A5 Stats (`193` vs. `136`)** | Member 2 / Member 1 | `PENDING (Unified Re-Run)` / `VERIFIED (CSV Split-Run)` in `scripts/analyze_text_eval_a5.py` | `results/text_eval_a5_cohort_breakdown.csv` & `docs/A5_baseline.tex` |
-| **Real-CE $\times 4$ Scene-Level Split & LoRA 2 vs. LoRA 3 Pilot** | Member 1 & Member 3 | **`VERIFIED` (Pilot + `--rec-only` OCR Re-Score + 5-Crop Inspection Complete, Nov 16, 2026)**; ready for Mentor Update & Gate Tuning Proposal | `results/lora_pilot_summary.json`, `docs/after_03_lora_pilot_discovery.md`, `docs/M3_3_pilot_reconly_and_crops_notes.md` & Mentor Update Package |
+| **A5 Cohort Stats (`193` vs. `136` vs. `57`) & Submission** | Member 2 / Member 1 / Member 4 | **`VERIFIED` & Submitted (Nov 17, 2026)** | `results/text_eval_a5_cohort_breakdown.csv`, `results/text_eval_a5_summary.json` & `docs/A5_baseline.tex` |
+| **Real-CE $\times 4$ Scene-Level Split & LoRA 2 vs. LoRA 3 Pilot (`lambda=0.5`)** | Member 1 & Member 3 | **`VERIFIED` (Nov 16, 2026)** | `results/lora_pilot_summary.json`, `docs/after_03_lora_pilot_discovery.md`, `docs/M3_3_pilot_reconly_and_crops_notes.md` |
+| **Phase 2 Sweep (`lambda=0.1, 0.2`), `t<=499` Gating & 2,000-Step Study** | All 4 Members | **`VERIFIED` & Merged (`42cdaa1`)** | `results/phase2/phase2_2000step_curves_s231.json`, `docs/lora_phase2_mentor_report.md`, `docs/project_update.tex` |
 
 ---
 
@@ -185,3 +186,57 @@ The dataset-level metrics reported are:
     - **Paired Delta (`LoRA 3 - LoRA 2`, `n=30`):** **`delta_wrong_char = -0.0262 (±0.0084)`**, **`delta_CER = -0.0264 (±0.0122)`**, `delta_seed_disagree = -0.0718` (**`-13.82%`**), `delta_crop_px_l1 = -8.75` (**`-55.08%`**).
   - **HR-Solvable Subset (`63 / 154` boxes = `40.9%` where `HR wrong_char == 0`):** `Bicubic x4` `wrong_char=0.5556` (`CER=0.4184`), `LoRA 2` `0.8222` (`0.6144`), `LoRA 3` **`0.7603`** (`0.5803`; **`delta_wrong_char = -0.0619`, `delta_CER = -0.0340`**).
 - **Visual Check (`results/pilot_lora2_vs_lora3_crops/`):** Masks align cleanly; LoRA 3 improves seed consistency and reduces hallucinations relative to LoRA 2, but `lambda_cons=0.5` across all $t \in [0, 999)$ softens strokes (`LPIPS +0.0480`) and erases thin text (e.g. `2024/06/17`), and both 400-step pilots still trail `Bicubic x4` on complex Chinese characters.
+
+---
+
+## 9. Verified Phase 2 Real-CE $\times 4$ Sweep, Timestep Gating ($t \le 499$), and 2,000-Step Results (`VERIFIED`)
+
+*Source:* `notebooks/04_lora_sweep_and_2000step_colab.ipynb` (`CELL 01–06`, `seed=231`), `results/phase2/phase2_2000step_curves_s231.json`, `results/realce_val_split_and_category_audit.json`, and `docs/lora_phase2_mentor_report.md`.
+
+### A. Dataset Provenance & Leak-Free Split (`data/realce_splits_manifest.json` & `docs/phase2_train_val_scene_pair_ids.csv`)
+- **Total Real-CE $\times 4$ Dataset:** **`945`** paired images = **`645`** official `RealCE/train` + **`300`** official `RealCE/val` (left **100% untouched** for final held-out testing).
+- **Internal Scene-Disjoint Split (`scripts/split_realce_by_scene.py --split train --scale x4 --val-ratio 0.20 --seed 42`):** **`516`** internal-train pairs/scenes + **`129`** internal-val pairs/scenes (`0` scene overlap).
+- **Internal Validation Cohort:** `30` patches from the `129`-pair internal-val partition (`154` annotated boxes; **`63` HR-solvable boxes**), evaluated across fixed reconstruction seeds `42..51` (`per_image_seed: true`, RapidOCR `--rec-only --rotate-vertical --upscale 2`).
+
+### B. FP32 Two-Pass Gradient Audit & Schedule Verification
+- **Live `ControlLDM` (`--verify-fp32-grad`, `1,659,904` trainable params / `256` tensors):** Joint vs. two-pass backward matched with `loss_abs_diff = 9.54e-08`, `max_abs_grad_diff = 1.93e-07`, `mean_abs_grad_diff = 9.60e-10`, and `rel_L2 = 2.08e-05` (CPU toy `grad_accum=4`: `loss_abs_diff = 5.66e-08`, `max_abs = 1.49e-08`, `rel_L2 = 4.11e-08`).
+- **`trunc_12` Schedule & `cons_t_max = 499`:** $1-\eta_{499} = 2.4674 \times 10^{-6} > 0$, while for $t \in [500, 999]$, $1-\eta_t \equiv 0.0$ ($x_{\text{rect}}(t) = \hat{x}_{\text{LR}}$). `SpacedSampler` 5-step inference evaluates strictly at $t \in \{499, 399, 299, 200, 100\}$.
+
+### C. Compute, VRAM & Timestep Accounting (`seed=231`, `grad_accum=4`, `batch_size=1`, `K=2`)
+
+| Run | Steps / Minibatches | Sampled $t$ (`mean`; $t<500$) | Consistency Active | Peak VRAM (Alloc / Res) | Mean / `p95` `s/step` | Est. Wall Time |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `LoRA 3 lambda=0.1` pilot | `400` / `1,600` | `488.89`; `50.88%` | `100.00%` | `8.04 / 8.54 GiB` | `5.4411 / 5.4775 s` | `36.3 min` |
+| `LoRA 3 lambda=0.2` pilot | `400` / `1,600` | `488.89`; `50.88%` | `100.00%` | `8.04 / 8.52 GiB` | `5.4357 / 5.4833 s` | `36.2 min` |
+| `LoRA 3 lambda=0.2, t<=499` pilot | `400` / `1,600` | `488.89`; `50.88%` | `50.88%` | `8.04 / 8.52 GiB` | `5.1045 / 5.4376 s` | `34.0 min` |
+| `LoRA 2` full run (`seed=231`) | `2,000` / `8,000` | `502.16`; `49.35%` | `0.00%` | `8.04 / 8.52 GiB` | `4.7407 / 4.7931 s` | `2.63 hr` |
+| `LoRA 3` full run (`seed=231`) | `2,000` / `8,000` | `502.16`; `49.35%` | `49.35%` | `8.04 / 8.52 GiB` (`+0.00`) | `5.1035 / 5.4305 s` | `2.84 hr` |
+
+### D. Master Phase 2 Internal Validation Table (`30` Patches, `154` All / `63` HR-Solvable Boxes, Seeds `42..51`)
+
+| Method / Checkpoint | Steps / Minibatches | All-154 BoxErr | All-154 CER | All-154 Disag | Solv-63 BoxErr | Solv-63 CER | Solv-63 Disag | `PSNR_Y` (dB) | `SSIM_Y` | Patch LPIPS | `pair_px` | `pair_lpips` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **HR Ceiling** | --- | 59.09% | 0.2908 | --- | 0.00% | 0.0000 | --- | --- | --- | --- | --- | --- |
+| **Bicubic $\times 4$** | --- | 80.52% | 0.5770 | --- | 55.56% | 0.4184 | --- | 18.4606 | 0.6381 | 0.5888 | 0.000 | 0.0000 |
+| **Base DoSSR** | 0 / 0 | **86.36%** | **0.6263** | **34.85%** | **69.21%** | **0.4887** | **36.90%** | 17.6307 | 0.6345 | **0.3928** | 7.486 | 0.1267 |
+| `LoRA 2, step 400` | 400 / 1,600 | 91.82% | 0.7241 | 47.69% | 82.22% | 0.6144 | 51.71% | 17.6980 | 0.6442 | 0.4231 | 9.271 | 0.2020 |
+| `LoRA 3, lambda=0.1, full t` | 400 / 1,600 | 91.43% | 0.7222 | 46.08% | 81.27% | 0.6126 | 49.66% | 17.8640 | 0.6572 | 0.4301 | 7.506 | 0.1551 |
+| `LoRA 3, lambda=0.2, full t` | 400 / 1,600 | 90.52% | 0.7098 | 45.04% | 79.37% | 0.5918 | 48.29% | 17.9798 | 0.6647 | 0.4411 | 6.192 | 0.1191 |
+| `LoRA 3, lambda=0.5` pilot | 400 / 1,600 | 89.42% | 0.6942 | 41.21% | 76.03% | 0.5803 | 41.73% | **18.2828** | **0.6742** | 0.4711 | **3.941** | **0.0726** |
+| `LoRA 3, lambda=0.2, t<=499` | 400 / 1,600 | 90.65% | 0.7113 | 45.04% | 79.68% | 0.5962 | 48.32% | 17.9891 | 0.6645 | 0.4411 | 6.226 | 0.1228 |
+| `LoRA 2, step 800` | 800 / 3,200 | 91.36% | 0.7297 | 46.91% | 81.75% | 0.6206 | 51.11% | 17.7600 | 0.6476 | 0.4298 | 8.973 | 0.2060 |
+| `LoRA 2, step 1,200` | 1,200 / 4,800 | 90.91% | 0.7129 | 45.34% | 79.37% | 0.5952 | 50.93% | 17.5777 | 0.6518 | 0.4107 | 9.164 | 0.1847 |
+| `LoRA 2, step 1,600` | 1,600 / 6,400 | 90.06% | 0.6995 | 44.75% | 77.46% | 0.5759 | 50.26% | 17.5143 | 0.6424 | 0.4091 | 9.790 | 0.1974 |
+| `LoRA 2, step 2,000` | 2,000 / 8,000 | 90.13% | 0.7101 | 43.32% | 78.25% | 0.5944 | 46.67% | 17.8984 | 0.6521 | 0.4167 | 8.951 | 0.2038 |
+| `LoRA 3, step 800` | 800 / 3,200 | 90.58% | 0.7167 | 44.20% | 79.68% | 0.6078 | 47.55% | 18.0584 | 0.6695 | 0.4551 | 5.786 | 0.1173 |
+| `LoRA 3, step 1,200` | 1,200 / 4,800 | 90.19% | 0.7019 | 43.95% | 77.46% | 0.5817 | 48.36% | 17.8718 | 0.6700 | 0.4401 | 6.267 | 0.1153 |
+| **`LoRA 3, step 1,600` (Best LoRA)** | **1,600 / 6,400** | **88.64%** | **0.6809** | **42.38%** | **74.13%** | **0.5488** | **46.98%** | **17.7842** | **0.6652** | **0.4252** | **6.816** | **0.1183** |
+| `LoRA 3, step 2,000` | 2,000 / 8,000 | 89.29% | 0.6889 | 42.05% | 76.03% | 0.5680 | 46.10% | 18.1403 | 0.6738 | 0.4422 | 5.888 | 0.1082 |
+
+### E. Peak Checkpoint (`lora3_s231_st1600`) 4-Category `Solvable-63` CER Breakdown
+- `numeric_or_date` (`24 / 50` boxes): `Base DoSSR = 0.5347`, `LoRA 2 st1600 = 0.5581`, **`LoRA 3 st1600 = 0.5440`** (`LoRA 3 st2000 = 0.5715`, Pilot $\lambda=0.5 = 0.5865`).
+- `latin_only` (`16 / 67` boxes): `Base DoSSR = 0.2914`, `LoRA 2 st1600 = 0.3991`, **`LoRA 3 st1600 = 0.3899`** (`LoRA 3 st2000 = 0.4120`).
+- `border_touching <= 16px` (`27 / 73` boxes): `Base DoSSR = 0.5918`, `LoRA 2 st1600 = 0.6701`, **`LoRA 3 st1600 = 0.6405`** (`LoRA 3 st2000 = 0.6387`).
+- `cjk_signage` (`35 / 68` boxes): `Base DoSSR = 0.5817`, `LoRA 2 st1600 = 0.6834`, **`LoRA 3 st1600 = 0.6387`** (`LoRA 3 st2000 = 0.6481`).
+- *W/T/L vs. `LoRA 2 step 400` at `LoRA 3 step 1,600`:* Solvable-63 CER `36/22/5`, Solvable-63 BoxErr `20/43/0`.
+

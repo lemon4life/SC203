@@ -158,7 +158,7 @@ def plot_stability(methods, out):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--curves-json", default="results/phase2/phase2_2000step_curves_s231.json")
-    p.add_argument("--out-dir", default="results/phase2/figures")
+    p.add_argument("--out-dir", default="docs/figures")
     a = p.parse_args()
     methods = load(a.curves_json)
     out = Path(a.out_dir)

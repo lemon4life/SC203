@@ -48,11 +48,11 @@ Gating does not change OCR quality measurably: all differences are at most 0.012
 
 We trained LoRA 2 ($\lambda=0$) and LoRA 3 ($\lambda=0.2$, $t\le499$) for 2,000 steps (8,000 minibatches) and evaluated a checkpoint every 400 steps. LoRA B is zero-initialised, so step 0 is identical to Base DoSSR.
 
-![Figure 1](../results/phase2/figures/phase2_curve1_ocr_boxerr_cer.png)
+![Figure 1](figures/phase2_curve1_ocr_boxerr_cer.png)
 
 *Figure 1. Box error rate and mean CER on the 63 HR-solvable boxes (10 seeds). Dashed: Base DoSSR. Dotted: bicubic ×4.*
 
-![Figure 2](../results/phase2/figures/phase2_curve2_disag_lpips_pairpx.png)
+![Figure 2](figures/phase2_curve2_disag_lpips_pairpx.png)
 
 *Figure 2. Seed OCR disagreement (63 boxes), whole-patch LPIPS, and mean pairwise pixel difference between seeds (30 patches).*
 

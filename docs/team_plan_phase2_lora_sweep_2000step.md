@@ -5,7 +5,7 @@
 **Target Branch:** `feat/baseline-runner` (also synced to `main`)  
 **Master Reference Notebook:** [`notebooks/04_lora_sweep_and_2000step_colab.ipynb`](../notebooks/04_lora_sweep_and_2000step_colab.ipynb)  
 **Technical Architecture Plan:** [`docs/plans/08_mentor_next_lora_sweep_and_2000step_plan.md`](plans/08_mentor_next_lora_sweep_and_2000step_plan.md)  
-**Current Status:** **M1 GPU Execution (`CELL 01–06`, `seed=231`) 100% COMPLETED & ARCHIVED ON GOOGLE DRIVE** (`MyDrive/lemmepass/results_phase2/` & `MyDrive/lemmepass/outputs/`). Now in **Analysis & Report Integration Phase (M2, M3, M4)**.
+**Current Status:** **COMPLETED & MERGED (`42cdaa1`)** — M1 Colab L4 GPU runs (`CELL 01–06`), M2 category/crop audit, M3 math/gating/curve plots, and M4 integrated report (`docs/lora_phase2_mentor_report.md` & `docs/project_update.tex`) are all finished and merged into `feat/baseline-runner` / `main`.
 
 ---
 
@@ -25,10 +25,10 @@ Every member owns **exclusive deliverables**. All Colab L4 GPU runs, 10-seed eva
 
 | Member | ID | Role in Phase 2 | Status | Exact Ownership & Deliverables |
 | :--- | :---: | :--- | :---: | :--- |
-| **M1 — Hoàng Nguyên Anh** | `25125002` | **Team Lead & Colab L4 GPU Runner** | **DONE** *(GPU & Drive Archive)* | Executed `CELL 01–06` (FP32 `ControlLDM` check, 945-pair split manifest, Bicubic & Base DoSSR, $\lambda \in \{0.1, 0.2\}$, $t \le 499$, 2,000-step LoRA 2 & LoRA 3) and archived `results_phase2/`. **Does NOT write narrative sections** (does final team review before sending to mentor). |
-| **M2 — Huỳnh Trần Gia Hân** | `25125042` | **Qualitative, Category Breakdown & Win/Tie/Loss Lead** | **READY NOW** | Owns 4 diagnostic categories (`numeric_or_date`, `latin_only`, `border_touching <= 16px`, `cjk_signage`), Solv-63 Win/Tie/Loss counts, and **manual visual crop comparison grids ($\ge 6$ boxes)** showing improved vs. degraded cases across `HR`, `Bicubic`, `Base DoSSR`, `LoRA 2 st1600`, `LoRA 3 (0.5)`, and `LoRA 3 (0.2, t<=499)` `st1600`/`st2000`. |
-| **M3 — Hồ Quang Minh** | `25125060` | **Math Audit, FP32 Gradient Check, Timestep Gating & Curve Lead** | **READY NOW** | Owns Section 1 math derivation (`predict_x0_out_mix`, no $1-\eta_t$ div, `trunc_12`, `SpacedSampler`), CPU + live `ControlLDM` FP32 gradient check tables, sampled-$t$ & `cons_active_ratio` explanation (`manifests/`), root-cause analysis of `Base DoSSR` vs. fine-tuned LoRA, and **2 PNG curve plots (`0, 400..2000`)**. **Does NOT take over M2's category/crop writeup.** |
-| **M4 — Nguyễn Phan Minh Nhật** | `25125033` | **Split Provenance, Master Tables & Mentor Report Lead** | **READY NOW** | Owns Dataset & Split Provenance (**945 = 645 `RealCE/train` + 300 untouched `RealCE/val`** + `realce_splits_manifest_populated.json` scene ID appendix), minibatch math (`1,600` vs `8,000`), Master Validation & Hardware/VRAM Tables (including `seed=777` budget note), and final integration + PDF export of `docs/lora_phase2_mentor_report.md`. |
+| **M1 — Hoàng Nguyên Anh** | `25125002` | **Team Lead & Colab L4 GPU Runner** | **DONE** *(Merged)* | Executed `CELL 01–06` (FP32 `ControlLDM` check, 945-pair split manifest, Bicubic & Base DoSSR, $\lambda \in \{0.1, 0.2\}$, $t \le 499$, 2,000-step LoRA 2 & LoRA 3), archived `results_phase2/`, and reviewed/merged PRs #5–#8. |
+| **M2 — Huỳnh Trần Gia Hân** | `25125042` | **Qualitative, Category Breakdown & Win/Tie/Loss Lead** | **DONE** *(PRs #6 & #7 Merged)* | Delivered 4 diagnostic categories (`numeric_or_date`, `latin_only`, `border_touching <= 16px`, `cjk_signage`), Solv-63 Win/Tie/Loss counts (`docs/m2_phase2_category_and_wtl_tables.md`), and 6 side-by-side visual crop grids (`docs/figures/01_*.png`–`06_*.png`, `docs/m2_phase2_qualitative_audit.md`). |
+| **M3 — Hồ Quang Minh** | `25125060` | **Math Audit, FP32 Gradient Check, Timestep Gating & Curve Lead** | **DONE** *(PR #5 Merged)* | Delivered Section 1 math derivation (`predict_x0_out_mix`, no $1-\eta_t$ div, `trunc_12`, `SpacedSampler`), CPU + live `ControlLDM` FP32 gradient check tables, sampled-$t$ & `cons_active_ratio` explanation, root-cause analysis of `Base DoSSR` vs. fine-tuned LoRA (`docs/m3_phase2_math_timestep_curves.md`), and 2 PNG curve plots (`docs/figures/phase2_curve*.png`). |
+| **M4 — Nguyễn Phan Minh Nhật** | `25125033` | **Split Provenance, Master Tables & Mentor Report Lead** | **DONE** *(PR #8 Merged)* | Delivered Dataset & Split Provenance (`945 = 645` `RealCE/train` + `300` untouched `RealCE/val` + `docs/phase2_train_val_scene_pair_ids.csv`), minibatch math (`1,600` vs `8,000`), Master Validation & Hardware/VRAM Tables, and integrated `docs/lora_phase2_mentor_report.md` & `docs/project_update.tex`. |
 
 ---
 
@@ -113,11 +113,11 @@ flowchart LR
 * [x] **`M1-3` (`CELL 04`):** Completed 400-step sweep for **`lambda_cons = 0.1`** (with live `ControlLDM` `--verify-fp32-grad`) and **`lambda_cons = 0.2`**, locked `SELECTED_LAMBDA = 0.2`.
 * [x] **`M1-4` (`CELL 05`):** Completed 400-step timestep-restricted training (`cons_t_max=499`, `814/1600 = 50.88%` active), locked `FINAL_CONS_T_MAX = 499`.
 * [x] **`M1-5` (`CELL 06` & Backup):** Completed **2,000-step** LoRA 2 & LoRA 3 (`8,000` minibatches, `save_every=400`), evaluated all checkpoints `400..2000`, and backed up `manifests/`, `val_patches/{HR,LR}/`, and `realce_splits_manifest_populated.json` inside `MyDrive/lemmepass/results_phase2/`.
-* [ ] **`M1-6` (Final Review):** Spend ~5 minutes sanity-checking M4's integrated report before sending to Dr. Thuận.
+* [x] **`M1-6` (Final Review):** Verified and merged all Phase 2 deliverables (`docs/lora_phase2_mentor_report.md`, `docs/project_update.tex`) onto `feat/baseline-runner` / `main`.
 
 ---
 
-### M2 — Huỳnh Trần Gia Hân (`25125042`) — Category Breakdown, Win/Tie/Loss & Visual Crop Audit (**DO NOW**)
+### M2 — Huỳnh Trần Gia Hân (`25125042`) — Category Breakdown, Win/Tie/Loss & Visual Crop Audit (**DONE**)
 * **Drive Inputs:** `results_phase2/phase2_*.json`, `results_phase2/val_patches/{HR,LR}/`, and `outputs/{base-dossr-realce-val-10seed, val-lora2_s231_st1600-10seed, val-lora3_s231_st1600-10seed, val-lora3_s231_st2000-10seed, pilot-lora3-realce-val-10seed}/`.
 * **Checklist:**
   1. **`M2-1` (4-Category & Win/Tie/Loss Tables):** Extract full `All-154` and `Solvable-63` tables across all 4 diagnostic categories (`numeric_or_date` 24/50, `latin_only` 16/67, `border_touching <= 16px` 27/73, `cjk_signage` 35/68) and Win/Tie/Loss transitions comparing `Base DoSSR`, `LoRA 2` (`st0400`, `st1600`), `LoRA 3` ($\lambda \in \{0.1, 0.2, 0.5\}$), and `LoRA 3 (0.2, t<=499)` (`st0400`, `st1600`, `st2000`). Highlight how `st1600` pulls `numeric_or_date` Solv CER down from `0.5865` (`\lambda=0.5`) to **`0.5440`** (near `Base DoSSR` `0.5347`).
@@ -130,7 +130,7 @@ flowchart LR
 
 ---
 
-### M3 — Hồ Quang Minh (`25125060`) — Math Derivation, FP32 Audit, Timestep Gating & 2,000-Step Curves (**DO NOW**)
+### M3 — Hồ Quang Minh (`25125060`) — Math Derivation, FP32 Audit, Timestep Gating & 2,000-Step Curves (**DONE**)
 * **Inputs:** [`docs/plans/08_mentor_next_lora_sweep_and_2000step_plan.md`](plans/08_mentor_next_lora_sweep_and_2000step_plan.md), `results_phase2/manifests/*`, `results_phase2/phase2_timestep_gating_comparison.json`, and `results_phase2/phase2_2000step_curves_s231.json`.
 * **Checklist:**
   1. **`M3-1` (Math & Backward Audit Section):** Write the rigorous Section 1 & 2 narrative explaining:
@@ -147,7 +147,7 @@ flowchart LR
 
 ---
 
-### M4 — Nguyễn Phan Minh Nhật (`25125033`) — Split Provenance, Master Tables & Report Assembly (**DO NOW**)
+### M4 — Nguyễn Phan Minh Nhật (`25125033`) — Split Provenance, Master Tables & Report Assembly (**DONE**)
 * **Inputs:** `results_phase2/realce_splits_manifest_populated.json`, `results_phase2/metrics_bicubic_realce_val_summary.csv`, `results_phase2/manifests/*`, `results_phase2/phase2_*.json`, plus deliverables from M2 & M3.
 * **Checklist:**
   1. **`M4-1` (Dataset & Split Provenance Section):** Write the provenance section reconciling **`945` total $4\times$ pairs = `645` official `RealCE/train` + `300` official `RealCE/val`** (left 100% untouched for final test benchmark), explaining how `scripts/split_realce_by_scene.py --split train --val-ratio 0.20 --seed 42` partitioned only the `645` pairs with `Train scenes ∩ Val scenes = ∅`. Export/attach the complete Train/Val scene & patch ID list appendix from `realce_splits_manifest_populated.json`.
@@ -163,6 +163,6 @@ flowchart LR
 - [x] Math audit confirms no $1-\eta_t$ division in training and proves why `cons_t_max = 499` matches `trunc_12` ($t_1 = 500$) and `SpacedSampler` `[499, 399, 299, 200, 100]`.
 - [x] FP32 gradient check verified on both CPU (`rel_l2 = 4.11e-08`) and live `ControlLDM` (`1,659,904` params, `rel_l2 = 2.08e-05`).
 - [x] Sweep, timestep gating, `Base DoSSR`, `Bicubic x4`, and `2,000`-step checkpoint (`400..2000`) runs executed on identical `seed 42..51` noises (`per_image_seed: true`) and archived in `MyDrive/lemmepass/results_phase2/`.
-- [ ] **M2:** Category breakdown + Win/Tie/Loss tables + $\ge 6$ side-by-side crop comparison grids (numeric/date `2024/06/17`, Latin `paas`, border/CJK boxes).
-- [ ] **M3:** Integrated Math/FP32 + Timestep Gating writeup + 2 validation curve PNG plots (`0, 400..2000`).
-- [ ] **M4 (+ M1 Review):** `645/300 -> 945` split ID appendix, Master Validation & Hardware Tables, and final proofread `docs/lora_phase2_mentor_report.md` / PDF ready to send to Dr. Thuận.
+- [x] **M2:** Category breakdown + Win/Tie/Loss tables + 6 side-by-side crop comparison grids (`docs/m2_phase2_category_and_wtl_tables.md`, `docs/m2_phase2_qualitative_audit.md`, `docs/figures/01_*.png`–`06_*.png`).
+- [x] **M3:** Integrated Math/FP32 + Timestep Gating writeup + 2 validation curve PNG plots (`docs/m3_phase2_math_timestep_curves.md`, `docs/figures/phase2_curve*.png`).
+- [x] **M4 (+ M1 Review):** `645/300 -> 945` split ID appendix, Master Validation & Hardware Tables, and final proofread `docs/lora_phase2_mentor_report.md` / `docs/project_update.tex` merged to `main`.

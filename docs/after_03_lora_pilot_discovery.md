@@ -1,5 +1,8 @@
 # Discovery After `03_lora_pilot_colab.ipynb`: LoRA 2 vs. LoRA 3 Pilot on Real-CE $\times 4$ (`VERIFIED`, Nov 15, 2026)
 
+> [!NOTE]
+> This note documents the **earlier 400-step (`lambda_cons = 0.5`) pilot**. For the newer Phase 2 $\lambda_{\text{cons}} \in \{0.1, 0.2\}$ sweep, $t \le 499$ timestep gating, `Base DoSSR` comparison, and 2,000-step study, see [`docs/lora_phase2_mentor_report.md`](lora_phase2_mentor_report.md) and [`docs/project_update.tex`](project_update.tex).
+
 **Status:** `VERIFIED` — Trained (`400` steps each) and evaluated across `10` seeds (`42..51`, `5` DoSSR steps, empty prompt `""`) on `30` scene-disjoint Real-CE $\times 4$ validation patches (`300` images per variant) via `notebooks/03_lora_pilot_colab.ipynb` (`CELL 05`–`CELL 07`).  
 **Structured JSON:** [`results/lora_pilot_summary.json`](../results/lora_pilot_summary.json)
 
