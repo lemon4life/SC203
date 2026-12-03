@@ -4,12 +4,14 @@
 **Scope:** Mentor Dr. Thuận's Dec 1, 2026 Finalization Directives (Text-Mask-Only Consistency, `t <= 499` Rec+Cons Gating, `LoRA 1` Baseline, CCSR/TADiSR Check, 2nd Training Seed, Final Eval on Held-Out `RealCE/val` & `RealSRVal_crop128`, Scene-Clustered 95% CIs, & Overleaf Final Report)  
 **Target Branch:** `feat/baseline-runner` (synced with `main`)  
 **Overleaf Sharing Milestone:** Draft skeleton + 3 table shells + pipeline diagram shared with Dr. Thuận right after Stage 0/1 (**Target: Day 2–3**)  
-**Status:** **STAGE 0–2 VERIFIED (Dec 3, 2026) — LOCKED FOR STAGE 3 HELD-OUT EVALUATION**
+**Status:** **STAGE 0–3 VERIFIED (Dec 3, 2026) — FINAL STAGE 4 POLISH ONLY**
 
 > **Live Execution Status (`2026-12-03`):**
-> - **DONE / VERIFIED:** `M1-1` (`cons_mask_only` + `sample_t_max` + FP32 checks), `M1-2` (`Gate A` in Notebook `05` `CELL 03`), `M1-3` (`Gate B` $\lambda=0.2$ sweep & `2,000`-step mask-only run in `CELL 04–05`; `68.25%` Solv-63 BoxErr beating `Base DoSSR 69.21%`), `M1-4` (`LoRA 1` `70.95%` + `seed=777` `st1200` `73.17%` in `CELL 06`), `M3-1` ([`scripts/compute_paired_ci.py`](../scripts/compute_paired_ci.py)), `M3-2` (pipeline diagram + `[LOSS SCALE]` audit), `M4-1` / `M3-3` ([`docs/final_report.tex`](final_report.tex) & [`docs/final_presentation.tex`](final_presentation.tex) skeletons populated with Phase-3 internal val metrics). Master validation record: [`docs/fact_sheet_phase3_val.md`](fact_sheet_phase3_val.md).
-> - **READY TO RUN (Stage 3):** `M1-5` (`RealCE/val` 300 pairs) & `M2-2` (`RealSRVal_crop128` 100 pairs) via [`notebooks/06_phase3_final_heldout_eval_colab.ipynb`](../notebooks/06_phase3_final_heldout_eval_colab.ipynb) (`LOCK_CONFIRMED = True` with locked Drive checkpoints).
-> - **PENDING (Stage 4):** `M2-1` (optional CCSR/TADiSR time-boxed check), `M2-3` / `M3-4` / `M4-3` / `M4-4` (held-out curves, visual crops, Table 1 CIs, final proofread).
+> - **DONE / VERIFIED (Stages 0–3):**
+>   - `M1-1` (`cons_mask_only` + `sample_t_max` + FP32 checks), `M1-2` (`Gate A` in Notebook `05` `CELL 03`), `M1-3` (`Gate B` $\lambda=0.2$ & `2,000`-step mask-only in `CELL 04–05`; `68.25%` Solv-63 BoxErr beating `Base DoSSR 69.21%`), `M1-4` (`LoRA 1` `70.95%` + `seed=777` `st1200` `73.17%` in `CELL 06`).
+>   - `M1-5`, `M2-2`, & `M3-4` (Held-out one-shot `RealCE/val` 300 pairs + `RealSRVal_crop128` 100 pairs + `2,000`-resample 95% scene-clustered CIs executed via [`notebooks/06_phase3_final_heldout_eval_colab.ipynb`](../notebooks/06_phase3_final_heldout_eval_colab.ipynb) & [`scripts/compute_paired_ci.py`](../scripts/compute_paired_ci.py)).
+>   - `M4-1` / `M4-3` / `M4-4` & `M3-3`: [`docs/final_report.tex`](final_report.tex) and [`docs/final_presentation.tex`](final_presentation.tex) populated with verified held-out Table 1, category breakdowns, 95% CIs, and evidence-scoped conclusions. Fact sheets: [`docs/fact_sheet_phase3_val.md`](fact_sheet_phase3_val.md) & [`docs/fact_sheet_phase3_heldout.md`](fact_sheet_phase3_heldout.md).
+> - **REMAINING (Stage 4 Polish):** `M2-3` (same-image, same-seed held-out visual crop grids including `LoRA 1` & `Mask-Only`), `M3-4` (replace Phase-2 validation curve figures with Phase-3 curves & backfill validation `PSNR_Y` / Table 4 compute timings from `results_phase3/`), optional `M2-1` (time-boxed CCSR/TADiSR check), and final Overleaf team proofread.
 
 ---
 

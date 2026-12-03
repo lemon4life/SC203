@@ -28,7 +28,7 @@
 \setbeamertemplate{blocks}[rounded][shadow=false]
 
 \title[Text-Mask Consistency LoRA for DoSSR]{Text-Region Cross-Noise Consistency LoRA for\texorpdfstring{\\}{ }Seed-Robust Real-World Super-Resolution}
-\subtitle{SC203 Scientific Methods — Final Presentation (Skeleton)}
+\subtitle{SC203 Scientific Methods — Final Presentation}
 \author[Team 1: LEMMEPASS]{%
   Hoang Nguyen Anh (25125002) \and Huynh Tran Gia H\^an (25125042)\texorpdfstring{\\}{, }%
   Ho Quang Minh (25125060) \and Nguyen Phan Minh Nhat (25125033)%
@@ -270,51 +270,53 @@ Phase-3 LoRA~3 (Q3: $+$ mask-only) & $[0,499]$ & Mask-only ($\lambda=0.2$) & \te
 \resizebox{0.99\textwidth}{!}{
 \begin{tabular}{lcccccccccc}
 \toprule
-& \multicolumn{7}{c}{Held-Out \texttt{RealCE/val} ($300$ pairs)} & \multicolumn{3}{c}{\texttt{RealSRVal\_crop128} ($100$ pairs)} \\
+& \multicolumn{7}{c}{Held-Out \texttt{RealCE/val} ($300$ pairs, $754$ / $258$ boxes)} & \multicolumn{3}{c}{\texttt{RealSRVal\_crop128} ($100$ pairs, $193$ / $143$)} \\
 \cmidrule(lr){2-8} \cmidrule(lr){9-11}
-Method & All BoxErr & Solv BoxErr & Solv CER & Disag & LPIPS & $\text{PSNR}_Y$ & $\text{SSIM}_Y$ & All BoxErr & Solv BoxErr & LPIPS \\
+Method & All BoxErr & Solv BoxErr & Solv CER & Solv Disag & LPIPS & $\text{PSNR}_Y$ & $\text{SSIM}_Y$ & All BoxErr & Solv BoxErr & LPIPS \\
 \midrule
-HR Ceiling & --- & 0.00\% & 0.0000 & --- & 0.0000 & --- & --- & --- & 0.00\% & 0.0000 \\
-Bicubic $\times 4$ & --- & --- & --- & --- & --- & --- & --- & --- & --- & 0.4563 \\
-Base DoSSR (unmodified) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
-LoRA~1 ($\alpha_{\text{text}}=1$, orig.\ loss) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
-LoRA~2 ($\alpha_{\text{text}}=5$, text-weighted) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
-LoRA~3 Proposed (\texttt{seed=231}) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
-LoRA~3 Proposed (\texttt{seed=777}) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
-External Baseline (CCSR / TADiSR, opt.) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
+HR Ceiling & 65.78\% & 0.00\% & 0.0000 & 0.00\% & --- & --- & --- & 25.91\% & 0.00\% & --- \\
+Bicubic $\times 4$ & 87.00\% & 62.02\% & 0.4308 & 0.00\% & 0.5381 & 20.2079 & 0.6755 & 76.17\% & 68.53\% & 0.4563 \\
+Base DoSSR (unmodified) & \textbf{88.87\%} & \textbf{67.60\%} & \textbf{0.4434} & 44.80\% & \textbf{0.3408} & 19.0786 & 0.6571 & \textbf{77.05\%} & \textbf{69.02\%} & \textbf{0.3341} \\
+LoRA~1 ($\alpha_{\text{text}}=1$) & 90.15\% & 71.40\% & 0.5009 & 46.89\% & 0.3566 & 19.1517 & 0.6796 & 78.65\% & 71.19\% & 0.4452 \\
+LoRA~2 ($\alpha_{\text{text}}=5$) & 89.99\% & 70.93\% & 0.4969 & 47.60\% & 0.3529 & 19.1364 & 0.6772 & 78.91\% & 71.54\% & 0.4540 \\
+LoRA~3 Proposed (\texttt{s231}) & 89.51\% & 69.65\% & 0.4850 & \textbf{43.91\%} & 0.3599 & 19.3088 & \textbf{0.6855} & 78.39\% & 70.84\% & 0.4710 \\
+LoRA~3 Proposed (\texttt{s777}) & 91.26\% & 74.50\% & 0.5409 & 45.49\% & 0.3835 & \textbf{19.4648} & 0.6829 & 80.05\% & 73.15\% & 0.4926 \\
 \midrule
-Paired $\Delta$ Proposed vs.\ LoRA~2 [95\% CI] & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
-Paired $\Delta$ Proposed vs.\ Base DoSSR [95\% CI] & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
+$\Delta$ \texttt{LoRA3 s231} $-$ \texttt{LoRA2} & $-0.48$\%* & $-1.28$\%* & $-0.0119$* & $-3.69$\%* & $+0.0070$* & $+0.1724$* & $+0.0082$* & $-0.52$\% & $-0.70$\% & $+0.0170$* \\
+\quad \scriptsize [95\% Scene CI] & \scriptsize [-0.83,-0.11] & \scriptsize [-2.28,-0.33] & \scriptsize [-0.020,-0.005] & \scriptsize [-6.03,-1.51] & \scriptsize [+0.005,+0.010] & \scriptsize [+0.148,+0.198] & \scriptsize [+0.007,+0.009] & \scriptsize [-1.55,+0.10] & \scriptsize [-2.07,+0.13] & \scriptsize [+0.010,+0.025] \\
+$\Delta$ \texttt{LoRA3 s231} $-$ \texttt{Base} & $+0.64$\% & $+2.05$\%* & $+0.0416$* & $-0.89$\% & $+0.0191$* & $+0.2302$* & $+0.0284$* & $+1.35$\%* & $+1.82$\%* & $+0.1369$* \\
+\quad \scriptsize [95\% Scene CI] & \scriptsize [-0.11,+1.45] & \scriptsize [+0.04,+4.24] & \scriptsize [+0.018,+0.066] & \scriptsize [-3.82,+2.66] & \scriptsize [+0.010,+0.029] & \scriptsize [+0.141,+0.317] & \scriptsize [+0.024,+0.032] & \scriptsize [+0.18,+2.62] & \scriptsize [+0.29,+3.58] & \scriptsize [+0.116,+0.160] \\
 \bottomrule
 \end{tabular}
 }
-\vspace{0.5em}
-\raggedright\footnotesize
-\emph{Frozen before test:} checkpoint step and $\lambda_{\text{cons}}$ locked strictly on 30-patch internal val before running once on held-out sets.
+\vspace{0.35em}
+\raggedright\scriptsize
+\texttt{LoRA3 s231} significantly beats \texttt{LoRA1} \& \texttt{LoRA2} on \texttt{RealCE/val} BoxErr, CER, Disag, $\text{PSNR}_Y$, $\text{SSIM}_Y$, and \texttt{pair\_px} ($7.170$ vs.\ $8.563$), and cuts \texttt{RealSRVal} Solv Disag in half vs.\ \texttt{Base DoSSR} ($17.22\%$ vs.\ $33.01\%$, CI $[-26.81, -5.69]$), while \texttt{Base DoSSR} retains lower BoxErr \& LPIPS.
 \end{frame}
 
 % --- SLIDE 10: CATEGORY BREAKDOWN ---
-\begin{frame}{Category Breakdown: Numeric, Latin, CJK \& Border Boxes}
+\begin{frame}{Held-Out \texttt{RealCE/val} Category Breakdown (Solvable-258 Cohort)}
 \centering
 \resizebox{0.96\textwidth}{!}{
 \begin{tabular}{lcccc}
 \toprule
-Method / Checkpoint ($t \le 499$ for Ph.~3) & \texttt{numeric\_or\_date} & \texttt{latin\_only} & \texttt{border\_touching} ($\le 16$px) & \texttt{cjk\_signage} \\
+Method (Frozen Held-Out Eval, $10$ Seeds) & \texttt{numeric\_or\_date} ($n=73$) & \texttt{latin\_only} ($n=215$) & \texttt{border\_touching} ($n=73$) & \texttt{cjk\_signage} ($n=0$ / $14$ all) \\
 \midrule
-\multicolumn{5}{l}{\emph{Internal Val (Solvable-63: BoxErr / Mean CER, \texttt{st1600}, \texttt{s231}) — Replace w/ Held-Out \texttt{RealCE/val}:}} \\
-Bicubic $\times 4$ & 70.8\% / 0.4863 & \textbf{37.5\% / 0.2147} & \textbf{59.3\% / 0.5049} & \textbf{60.0\% / 0.4721} \\
-Base DoSSR & 72.1\% / 0.5347 & 61.9\% / 0.2914 & 79.3\% / 0.5918 & 75.4\% / 0.5817 \\
-Phase-3 LoRA~1 (\texttt{st1600}) & 72.9\% / 0.5327 & 65.6\% / 0.3487 & 79.3\% / 0.5970 & 76.0\% / 0.5949 \\
-Phase-3 LoRA~2 (\texttt{st1600}) & 72.1\% / 0.5253 & 63.7\% / 0.3357 & 78.5\% / 0.5936 & 75.7\% / 0.5936 \\
-Phase-3 LoRA~3 (\texttt{st1600}, $\lambda=0.2, 1/5$) & 71.2\% / 0.5363 & 61.9\% / 0.3188 & 76.3\% / 0.5807 & 73.4\% / \textbf{0.5673} \\
-\textbf{Phase-3 LoRA~3 Mask-Only (\texttt{st1600})} & \textbf{70.0\% / 0.5230} & 62.5\% / 0.3149 & 75.2\% / 0.5779 & 72.6\% / 0.5677 \\
+\multicolumn{5}{l}{\emph{Held-Out \texttt{RealCE/val} Solvable-258 (BoxErr / Mean CER):}} \\
+Bicubic $\times 4$ & 68.49\% / \textbf{0.5746} & \textbf{62.79\% / 0.4286} & \textbf{54.79\%} / 0.3633 & --- / --- \\
+Base DoSSR (unmodified) & \textbf{68.36\%} / 0.5758 & 69.53\% / 0.4438 & 60.82\% / \textbf{0.3520} & --- / --- \\
+LoRA~1 (\texttt{s231}, \texttt{st1600}) & 74.11\% / 0.6242 & 72.23\% / 0.4985 & 61.92\% / 0.3898 & --- / --- \\
+LoRA~2 (\texttt{s231}, \texttt{st1600}) & 73.97\% / 0.6208 & 71.67\% / 0.4946 & 61.64\% / 0.3908 & --- / --- \\
+\textbf{LoRA~3 Mask-Only (\texttt{s231}, \texttt{st1600})} & 72.88\% / 0.6107 & 70.47\% / 0.4835 & 61.23\% / 0.3793 & --- / --- \\
+LoRA~3 Mask-Only (\texttt{s777}, \texttt{st1200}) & 77.26\% / 0.6532 & 75.02\% / 0.5373 & 66.30\% / 0.4202 & --- / --- \\
 \bottomrule
 \end{tabular}
 }
-\vspace{0.4em}
-\raggedright\small
-\begin{itemize}
-    \item Mask-Only beats \texttt{Base DoSSR} on \texttt{border\_touching} (\textbf{$-4.1$~pp}), \texttt{cjk\_signage} (\textbf{$-2.8$~pp}), and \texttt{numeric\_or\_date} (\textbf{$70.0\%$}, even beating \texttt{Bicubic} $70.8\%$).
+\vspace{0.35em}
+\raggedright\scriptsize
+\begin{itemize}\setlength{\itemsep}{1pt}
+    \item \texttt{LoRA 3 s231} beats \texttt{LoRA 1/2} on all three solvable slices and cuts \texttt{latin\_only} Disag ($-2.56$~pp, $[-4.87,-0.13]$) \& \texttt{border\_touching} Disag ($-2.07$~pp, $[-3.82,-0.29]$) vs.\ \texttt{Base DoSSR}.
+    \item \emph{Script shift explains internal vs.\ held-out gap:} internal val had $35/63$ solvable CJK boxes (where \texttt{LoRA 3} gained $-2.8$~pp), whereas \texttt{RealCE/val} had $0$ solvable CJK and $215/258$ Latin boxes.
 \end{itemize}
 \end{frame}
 
@@ -356,23 +358,21 @@ Phase-3 LoRA~3 Mask-Only ($t \le 499$, 2,000st) & --- & $[0,499]$ & --- & --- & 
 \end{frame}
 
 % --- SLIDE 13: LIMITATIONS & SCOPED CONCLUSIONS ---
-\begin{frame}{Limitations \& Evidence-Scoped Conclusions (Draft)}
+\begin{frame}{Limitations \& Evidence-Scoped Conclusions}
 \begin{columns}[T]
 \begin{column}{0.48\textwidth}
-\textbf{Scoped Conclusions (Val Verified; Test Pending)}
-\begin{itemize}\small
-    \item \textbf{Q1 (Gating $t \le 499$):} $-6.98$~pp Solv BoxErr on \texttt{LoRA 2} ($77.46\% \to 70.48\%$) + lower LPIPS.
-    \item \textbf{Q2/Q3 (Mask-Only $\lambda=0.2$):} \textbf{$68.25\%$} Solv BoxErr (beats \texttt{Base DoSSR} $69.21\%$ \& $1/5$ $68.57\%$) and recovers $-0.0116$ LPIPS vs.\ $1/5$.
-    \item \textbf{Next Step (Held-Out Lock):} Confirm once on untouched \texttt{RealCE/val} ($300$) and \texttt{RealSRVal\_crop128} ($100$) with $95\%$ CIs.
+\textbf{Evidence-Scoped Conclusions (Held-Out Verified)}
+\begin{itemize}\scriptsize
+    \item \textbf{Controlled LoRA Hypothesis Confirmed:} On held-out \texttt{RealCE/val}, \texttt{LoRA 3 Mask-Only} (\texttt{s231}) significantly beats \texttt{LoRA 1} \& \texttt{LoRA 2} on BoxErr ($-1.74$ / $-1.28$~pp), CER, Disag ($-2.98$ / $-3.69$~pp), \texttt{pair\_px}, $\text{PSNR}_Y$, and $\text{SSIM}_Y$ (recovering $38\text{--}46\%$ of fine-tuning drift).
+    \item \textbf{Vs.\ Unmodified \texttt{Base DoSSR}:} \texttt{LoRA 3} cuts cross-seed variance (\texttt{RealCE/val} \texttt{pair\_px} $-0.888$; \texttt{RealSRVal} Solv Disag $-15.79$~pp, CI $[-26.81,-5.69]$) and lifts $\text{PSNR}_Y/\text{SSIM}_Y$, whereas \texttt{Base DoSSR} keeps lower held-out BoxErr ($67.60\%$ vs.\ $69.65\%$) and LPIPS ($0.3408$ vs.\ $0.3599$).
 \end{itemize}
 \end{column}
 \begin{column}{0.48\textwidth}
 \textbf{Key Study Limitations}
-\begin{itemize}\small
-    \item Constant-LR late overshoot is seed-sensitive (\texttt{seed=777}: \texttt{st1200} $73.17\%$, \texttt{st1600} $79.68\%$ vs.\ \texttt{seed=231} \texttt{st2000}).
-    \item RapidOCR ceiling misses on degraded/small crops.
-    \item Diffusion sharpness vs.\ hallucination trade-off vs.\ \texttt{Bicubic} blur.
-    \item Optional user study omitted (time-boxed to Stage~4).
+\begin{itemize}\scriptsize
+    \item \textbf{Training-Seed Sensitivity:} Constant $\text{lr}=10^{-4}$ overshoot shifts earlier on \texttt{seed=777} (\texttt{st1600}), and \texttt{s777 st1200} trails \texttt{s231} by $+4.85$~pp on \texttt{RealCE/val}.
+    \item \textbf{Domain \& Script Shift:} \texttt{RealSRVal} transfer trades $+0.1369$ LPIPS vs.\ \texttt{Base DoSSR}; \texttt{RealCE/val} had $0$ solvable CJK boxes vs.\ $35/63$ on internal val.
+    \item \textbf{Evaluator Ceiling:} RapidOCR misses $65.78\%$ of all \texttt{RealCE/val} HR boxes; CCSR/user study remain omitted.
 \end{itemize}
 \end{column}
 \end{columns}

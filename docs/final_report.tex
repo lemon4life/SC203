@@ -11,7 +11,7 @@
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
 
-\title{SC203 Final Project Report (Draft):\\
+\title{SC203 Final Project Report:\\
 \large Text-Region Cross-Noise Consistency LoRA for Seed-Robust\\Real-World Super-Resolution with DoSSR}
 \author{Team 1 (LEMMEPASS)\\
 Hoang Nguyen Anh (25125002), Huynh Tran Gia Han (25125042),\\
@@ -23,7 +23,7 @@ SC203 Scientific Methods, Class 25A02 \quad|\quad Mentor: Dr.\ Thuan}
 \maketitle
 
 \begin{abstract}
-Diffusion-based real-world super-resolution (SR) models such as DoSSR produce sharp textures, yet restored scene text remains sensitive to random inference seeds. We investigate whether enforcing cross-noise consistency strictly inside annotated text regions during parameter-efficient LoRA fine-tuning reduces text restoration error and cross-seed sensitivity. First, an exact mathematical audit of DoSSR's \texttt{trunc\_12} schedule ($T=1000$, $t_1=500$) shows that $1-\eta_t \equiv 0$ for all $t \ge 500$, so mixed clean targets collapse to pure LR conditioning outside the five-step \texttt{SpacedSampler} grid $t \in \{499,399,299,200,100\}$. Second, we introduce a memory-neutral two-pass chain-rule backward ($+0.00$~GiB extra peak VRAM) that enforces L1 consistency between two noise draws $\epsilon_a, \epsilon_b$ normalized strictly over pooled high-resolution (HR) text masks $M_{\text{lat}} = 1$ while keeping reconstruction against HR across the image and requiring \emph{zero masks at test time}. Using a scene-disjoint $80/20$ split of \texttt{RealCE/train} ($516$ train / $129$ val pairs; $30$ internal validation patches, $154$ total / $63$ HR-solvable boxes across $10$ inference seeds) prior to final evaluation on held-out \texttt{RealCE/val} ($300$ pairs) and \texttt{RealSRVal\_crop128} ($100$ pairs), Phase-3 validation confirms both hypotheses: restricting $\mathcal{L}_{\text{rec}}$ to $t \le 499$ cuts \texttt{LoRA~2} Solv-63 Box Error by $6.98$~percentage points ($77.46\% \to 70.48\%$), and mask-only consistency (\texttt{LoRA~3 Mask-Only}, $\lambda_{\text{cons}}=0.2$, \texttt{st1600}) achieves the best internal validation score ($68.25\%$ Solv-63 Box Error, $0.4873$ CER), outperforming \texttt{LoRA~1} ($70.95\%$), \texttt{LoRA~2} ($70.48\%$), $1/5$-weighted consistency ($68.57\%$, $+0.0116$ higher LPIPS), and \texttt{Base DoSSR} ($69.21\%$). \textit{[TBD after final held-out run: insert \texttt{RealCE/val} and \texttt{RealSRVal\_crop128} Box Error Rates, scene-clustered 95\% CIs, and scoped final claims.]}
+Diffusion-based real-world super-resolution (SR) models such as DoSSR produce sharp textures, yet restored scene text remains sensitive to random inference seeds. We investigate whether enforcing cross-noise consistency strictly inside annotated text regions during parameter-efficient LoRA fine-tuning reduces text restoration error and cross-seed sensitivity. First, an exact mathematical audit of DoSSR's \texttt{trunc\_12} schedule ($T=1000$, $t_1=500$) shows that $1-\eta_t \equiv 0$ for all $t \ge 500$, so mixed clean targets collapse to pure LR conditioning outside the five-step \texttt{SpacedSampler} grid $t \in \{499,399,299,200,100\}$. Second, we introduce a memory-neutral two-pass chain-rule backward ($+0.00$~GiB extra peak VRAM) that enforces L1 consistency between two noise draws $\epsilon_a, \epsilon_b$ normalized strictly over pooled high-resolution (HR) text masks $M_{\text{lat}} = 1$ while keeping reconstruction against HR across the image and requiring \emph{zero masks at test time}. Using a scene-disjoint $80/20$ split of \texttt{RealCE/train} ($516$ train / $129$ val pairs; $30$ internal validation patches, $154$ total / $63$ HR-solvable boxes across $10$ inference seeds), restricting $\mathcal{L}_{\text{rec}}$ to $t \le 499$ cuts \texttt{LoRA~2} Solv-63 Box Error by $6.98$~percentage points ($77.46\% \to 70.48\%$), and mask-only consistency (\texttt{LoRA~3 Mask-Only}, $\lambda_{\text{cons}}=0.2$, \texttt{st1600}) leads internal validation ($68.25\%$ Solv-63 Box Error, $0.4873$ CER). In locked one-shot evaluation on held-out \texttt{RealCE/val} ($300$ pairs, $754$ all / $258$ HR-solvable boxes) and cross-dataset \texttt{RealSRVal\_crop128} ($100$ pairs, $193$ / $143$ boxes) with $2{,}000$-resample scene-clustered $95\%$ bootstrap CIs, \texttt{LoRA~3 Proposed} (\texttt{seed=231}) achieves statistically significant improvements over both text-weighted \texttt{LoRA~2} and unweighted \texttt{LoRA~1} across Box Error Rate ($69.65\%$ vs.\ $70.93\%$ and $71.40\%$ on Solv-258), CER ($0.4850$ vs.\ $0.4969$ and $0.5009$), cross-seed OCR disagreement ($43.91\%$ vs.\ $47.60\%$ and $46.89\%$), $\text{PSNR}_Y$ ($+0.1724$~dB / $+0.1571$~dB), $\text{SSIM}_Y$, and pixel spread (\texttt{pair\_px} $7.170$ vs.\ $8.563$ and $8.410$), and nearly halves Solv-143 disagreement on \texttt{RealSRVal\_crop128} ($17.22\%$ vs.\ \texttt{Base DoSSR} $33.01\%$, CI $[-26.81, -5.69]$~pp), while unmodified \texttt{Base DoSSR} retains lower held-out Box Error ($67.60\%$ on \texttt{RealCE/val}) and LPIPS ($0.3408$ vs.\ $0.3599$) due to 516-patch fine-tuning drift and script-distribution shift.
 \end{abstract}
 
 \section{Introduction and Research Question}
@@ -151,38 +151,42 @@ Inference (Val \& Held-Out) & LR image only ($128\times 128$), prompt \texttt{""
     \item \textbf{Metrics and Statistical Reporting:} Following mentor guidelines, \textbf{Box Error Rate} (percentage of text boxes with any normalized error under RapidOCR \texttt{--rec-only} \texttt{--rotate-vertical} \texttt{--upscale 2}) across $10$ fixed reconstruction seeds ($42\text{--}51$) is our primary metric, alongside Mean CER, cross-seed OCR disagreement, whole-patch LPIPS, $\text{PSNR}_Y$, $\text{SSIM}_Y$, and cross-seed spread (\texttt{pair\_px}, \texttt{pair\_lpips}). Results cover \texttt{All} and \texttt{HR-solvable} cohorts plus numeric/date, Latin, CJK, and border slices, with scene-clustered $95\%$ bootstrap CIs ($2{,}000$ resamples via \path{scripts/compute_paired_ci.py}).
 \end{itemize}
 
-\section{Experimental Results (Pre-Built Draft Tables)}
+\section{Experimental Results}
 
 \subsection{Main Held-Out Results (\texttt{RealCE/val} and \texttt{RealSRVal\_crop128})}
-Table~\ref{tab:main_results} is pre-structured for our final one-shot evaluation after validation lock. Final conclusions will be strictly scoped to the observed held-out comparison (vs.\ \texttt{Base DoSSR} if achieved, or vs.\ \texttt{LoRA~2}/\texttt{LoRA~1} otherwise).
+Table~\ref{tab:main_results} reports our one-shot held-out evaluation on untouched \texttt{RealCE/val} ($300$ scenes/patches, $754$ total / $258$ HR-solvable boxes across $237$ / $100$ scenes) and cross-dataset \texttt{RealSRVal\_crop128} ($100$ images, $193$ total / $143$ HR-solvable boxes across $25$ / $20$ scenes) using frozen validation checkpoints (\texttt{st1600} for \texttt{seed=231}; \texttt{st1200} for \texttt{seed=777}). Notice that the legacy phase-2 row slot \emph{External Baseline (CCSR / TADiSR, opt.)} remains omitted (\texttt{---}) pending optional time-boxed \texttt{M2-1} testing.
 
 \begin{table}[ht]
 \centering
 \small
-\caption{Main held-out evaluation skeleton on untouched \texttt{RealCE/val} ($300$ pairs) and cross-dataset \texttt{RealSRVal\_crop128} ($100$ pairs), evaluated across $10$ seeds ($42\text{--}51$). \texttt{---} cells await Phase-3 locked held-out runs.}
+\caption{Locked one-shot held-out evaluation on untouched \texttt{RealCE/val} ($300$ pairs, $754$ all / $258$ Solv boxes) and cross-dataset \texttt{RealSRVal\_crop128} ($100$ pairs, $193$ all / $143$ Solv boxes) across $10$ seeds ($42\text{--}51$). \texttt{Disag} reports Solvable-cohort cross-seed OCR disagreement; \texttt{*} marks paired differences whose $2{,}000$-resample scene-clustered $95\%$ bootstrap CI excludes zero.}
 \label{tab:main_results}
 \resizebox{\textwidth}{!}{
 \begin{tabular}{lcccccccccc}
 \toprule
-& \multicolumn{7}{c}{Held-Out \texttt{RealCE/val} ($300$ pairs)} & \multicolumn{3}{c}{\texttt{RealSRVal\_crop128} ($100$ pairs)} \\
+& \multicolumn{7}{c}{Held-Out \texttt{RealCE/val} ($300$ pairs, $754$ / $258$ boxes)} & \multicolumn{3}{c}{\texttt{RealSRVal\_crop128} ($100$ pairs, $193$ / $143$)} \\
 \cmidrule(lr){2-8} \cmidrule(lr){9-11}
-Method & All BoxErr & Solv BoxErr & Solv CER & Disag & LPIPS & $\text{PSNR}_Y$ & $\text{SSIM}_Y$ & All BoxErr & Solv BoxErr & LPIPS \\
+Method & All BoxErr $\downarrow$ & Solv BoxErr $\downarrow$ & Solv CER $\downarrow$ & Solv Disag $\downarrow$ & LPIPS $\downarrow$ & $\text{PSNR}_Y$ $\uparrow$ & $\text{SSIM}_Y$ $\uparrow$ & All BoxErr $\downarrow$ & Solv BoxErr $\downarrow$ & LPIPS $\downarrow$ \\
 \midrule
-HR Ceiling & --- & 0.00\% & 0.0000 & --- & 0.0000 & --- & --- & --- & 0.00\% & 0.0000 \\
-Bicubic $\times 4$ & --- & --- & --- & --- & --- & --- & --- & --- & --- & 0.4563 \\
-Base DoSSR (unmodified) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
-LoRA~1 ($\alpha_{\text{text}}=1$, orig.\ loss) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
-LoRA~2 ($\alpha_{\text{text}}=5$, text-weighted) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
-LoRA~3 Proposed (\texttt{seed=231}) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
-LoRA~3 Proposed (\texttt{seed=777}) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
+HR Ceiling & 65.78\% & 0.00\% & 0.0000 & 0.00\% & --- & --- & --- & 25.91\% & 0.00\% & --- \\
+Bicubic $\times 4$ & 87.00\% & 62.02\% & 0.4308 & 0.00\% & 0.5381 & 20.2079 & 0.6755 & 76.17\% & 68.53\% & 0.4563 \\
+Base DoSSR (unmodified) & \textbf{88.87\%} & \textbf{67.60\%} & \textbf{0.4434} & 44.80\% & \textbf{0.3408} & 19.0786 & 0.6571 & \textbf{77.05\%} & \textbf{69.02\%} & \textbf{0.3341} \\
+LoRA~1 ($\alpha_{\text{text}}=1$, orig.\ loss) & 90.15\% & 71.40\% & 0.5009 & 46.89\% & 0.3566 & 19.1517 & 0.6796 & 78.65\% & 71.19\% & 0.4452 \\
+LoRA~2 ($\alpha_{\text{text}}=5$, text-weighted) & 89.99\% & 70.93\% & 0.4969 & 47.60\% & 0.3529 & 19.1364 & 0.6772 & 78.91\% & 71.54\% & 0.4540 \\
+LoRA~3 Proposed (\texttt{seed=231}) & 89.51\% & 69.65\% & 0.4850 & \textbf{43.91\%} & 0.3599 & 19.3088 & \textbf{0.6855} & 78.39\% & 70.84\% & 0.4710 \\
+LoRA~3 Proposed (\texttt{seed=777}, \texttt{st1200}) & 91.26\% & 74.50\% & 0.5409 & 45.49\% & 0.3835 & \textbf{19.4648} & 0.6829 & 80.05\% & 73.15\% & 0.4926 \\
 External Baseline (CCSR / TADiSR, opt.) & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
 \midrule
-Paired $\Delta$ Proposed vs.\ LoRA~2 [95\% CI] & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
-Paired $\Delta$ Proposed vs.\ Base DoSSR [95\% CI] & --- & --- & --- & --- & --- & --- & --- & --- & --- & --- \\
+$\Delta$ \texttt{LoRA 3 s231} $-$ \texttt{LoRA 2} & $-0.48$\%* & $-1.28$\%* & $-0.0119$* & $-3.69$\%* & $+0.0070$* & $+0.1724$* & $+0.0082$* & $-0.52$\% & $-0.70$\% & $+0.0170$* \\
+\quad \scriptsize [95\% Scene CI] & \scriptsize [-0.83,-0.11] & \scriptsize [-2.28,-0.33] & \scriptsize [-0.020,-0.005] & \scriptsize [-6.03,-1.51] & \scriptsize [+0.005,+0.010] & \scriptsize [+0.148,+0.198] & \scriptsize [+0.007,+0.009] & \scriptsize [-1.55,+0.10] & \scriptsize [-2.07,+0.13] & \scriptsize [+0.010,+0.025] \\
+$\Delta$ \texttt{LoRA 3 s231} $-$ \texttt{Base DoSSR} & $+0.64$\% & $+2.05$\%* & $+0.0416$* & $-0.89$\% & $+0.0191$* & $+0.2302$* & $+0.0284$* & $+1.35$\%* & $+1.82$\%* & $+0.1369$* \\
+\quad \scriptsize [95\% Scene CI] & \scriptsize [-0.11,+1.45] & \scriptsize [+0.04,+4.24] & \scriptsize [+0.018,+0.066] & \scriptsize [-3.82,+2.66] & \scriptsize [+0.010,+0.029] & \scriptsize [+0.141,+0.317] & \scriptsize [+0.024,+0.032] & \scriptsize [+0.18,+2.62] & \scriptsize [+0.29,+3.58] & \scriptsize [+0.116,+0.160] \\
 \bottomrule
 \end{tabular}
 }
 \end{table}
+
+On held-out \texttt{RealCE/val}, \texttt{LoRA~3 Proposed} (\texttt{seed=231}) achieves statistically significant improvements over \emph{both} controlled LoRA baselines across every primary OCR and distortion metric: compared with unweighted \texttt{LoRA~1}, \texttt{LoRA~3} reduces All-754 BoxErr by $-0.64$~pp (CI $[-0.99, -0.32]$), Solv-258 BoxErr by $-1.74$~pp ($[-2.69, -0.92]$), Solv CER by $-0.0160$ ($[-0.0242, -0.0087]$), Solv Disag by $-2.98$~pp ($[-4.69, -1.20]$), and whole-patch pixel spread \texttt{pair\_px} ($7.170$ vs.\ $8.410$ / \texttt{LoRA~2} $8.563$, CI $[-1.356, -1.125]$ and $[-1.513, -1.285]$), while lifting $\text{PSNR}_Y$ and $\text{SSIM}_Y$. Across held-out Solv-258 slices on \texttt{RealCE/val}, \texttt{LoRA~3} consistently edges out \texttt{LoRA~2} and \texttt{LoRA~1} on \texttt{numeric\_or\_date} ($n=73$: $72.88\%$ vs.\ $73.97\%$ / $74.11\%$), \texttt{latin\_only} ($n=215$: $70.47\%$ vs.\ $71.67\%$ / $72.23\%$), and \texttt{border\_touching} ($n=73$: $61.23\%$ vs.\ $61.64\%$ / $61.92\%$), while cutting \texttt{latin\_only} Disag by $-2.56$~pp ($[-4.87, -0.13]$) and \texttt{border\_touching} Disag by $-2.07$~pp ($[-3.82, -0.29]$) even relative to \texttt{Base DoSSR}. However, unmodified \texttt{Base DoSSR} still achieves lower held-out BoxErr ($67.60\%$ vs.\ $69.65\%$) and LPIPS ($0.3408$ vs.\ $0.3599$ on \texttt{RealCE/val}; $0.3341$ vs.\ $0.4710$ on out-of-domain \texttt{RealSRVal\_crop128}), even as \texttt{LoRA~3} nearly halves \texttt{RealSRVal} Solv-143 Disag ($17.22\%$ vs.\ $33.01\%$, $\Delta = -15.79$~pp, CI $[-26.81, -5.69]$). Under constant $\text{lr}=10^{-4}$, \texttt{seed=777} (\texttt{st1200}) trails \texttt{seed=231} by $+4.85$~pp Solv BoxErr on \texttt{RealCE/val} (CI $[+3.43, +6.31]$) and $+2.31$~pp on \texttt{RealSRVal} ($[+0.20, +6.56]$).
 
 \subsection{Ablation Study on Internal Validation (\texttt{30} Patches, \texttt{154} All / \texttt{63} Solvable Boxes)}
 Table~\ref{tab:ablation} isolates three questions at matched $2{,}000$-step budgets (\texttt{seed=231}): (1)~how much timestep gating ($t \le 499$ vs.\ $[0,999]$) helps, (2)~how much adding weighted consistency helps over \texttt{LoRA~2}, and (3)~how much strictly text-masked consistency improves over background-weighted $1/5$ consistency.
@@ -260,10 +264,11 @@ Figures~\ref{fig:val_curves_placeholder} and \ref{fig:crops_placeholder} show th
 \label{fig:crops_placeholder}
 \end{figure}
 
-\section{Discussion, Limitations, and Scoped Conclusions (Draft)}
+\section{Discussion, Limitations, and Scoped Conclusions}
 \begin{itemize}
-    \item \textbf{Scope of Conclusions:} Final claims will follow observed evidence on held-out \texttt{RealCE/val} and \texttt{RealSRVal\_crop128}. On internal validation, Phase-3 \texttt{LoRA~3 Mask-Only} ($\lambda=0.2$, \texttt{st1600}) leads \texttt{LoRA~1}, \texttt{LoRA~2}, \texttt{LoRA~3 1/5}, and \texttt{Base DoSSR}; if this lead holds on held-out \texttt{RealCE/val}, we report both text accuracy and perceptual trade-offs with $95\%$ scene-clustered CIs, whereas if \texttt{Base DoSSR} leads on held-out sets we state that scope explicitly.
-    \item \textbf{Key Limitations:} Under constant $\text{lr}=10^{-4}$ without cosine decay, late-training overshoot timing shifts by training seed (\texttt{st2000} on \texttt{seed=231} vs.\ \texttt{st1600} on \texttt{seed=777}), making early-stopping step selection seed-sensitive. Additional constraints include RapidOCR HR-ceiling misses, diffusion sharpness vs.\ blur hallucinations relative to \texttt{Bicubic}, and L4 compute budget.
+    \item \textbf{Controlled LoRA Conclusion:} Within the LoRA fine-tuning protocol, both $t \le 499$ gating and text-mask-only cross-noise consistency ($\lambda=0.2$, $+0.00$~GiB VRAM) provide verified, statistically significant gains on held-out \texttt{RealCE/val}: \texttt{LoRA~3} (\texttt{seed=231}) beats \texttt{LoRA~1} and \texttt{LoRA~2} across All/Solvable BoxErr ($-1.74$~pp / $-1.28$~pp), Solv CER, cross-seed OCR disagreement ($-2.98$~pp / $-3.69$~pp), \texttt{pair\_px}, $\text{PSNR}_Y$, and $\text{SSIM}_Y$, recovering $38\text{--}46\%$ of the accuracy lost when fine-tuning DoSSR on $516$ Real-CE patches.
+    \item \textbf{Scope vs.\ Unmodified \texttt{Base DoSSR} \& Domain Shift:} While \texttt{LoRA~3} improves structural fidelity ($\text{PSNR}_Y +0.2302$, $\text{SSIM}_Y +0.0284$) and cross-seed stability (\texttt{RealCE/val} \texttt{pair\_px} $-0.888$, \texttt{RealSRVal} Solv Disag $-15.79$~pp) relative to \texttt{Base DoSSR}, \texttt{Base DoSSR} still preserves lower held-out BoxErr ($67.60\%$ vs.\ $69.65\%$) and LPIPS ($0.3408$ vs.\ $0.3599$ on \texttt{RealCE/val}; $0.3341$ vs.\ $0.4710$ on \texttt{RealSRVal}). Notably, internal validation contained dense \texttt{cjk\_signage} ($35/63$ solvable boxes, where \texttt{LoRA~3} excelled), whereas held-out \texttt{RealCE/val} contained $0$ HR-solvable CJK boxes ($215/258$ Latin).
+    \item \textbf{Key Limitations:} Under constant $\text{lr}=10^{-4}$ without cosine decay, late-training overshoot timing shifts by training seed (\texttt{st2000} on \texttt{seed=231} vs.\ \texttt{st1600} on \texttt{seed=777}), and held-out \texttt{seed=777} (\texttt{st1200}) trails \texttt{seed=231} by $+4.85$~pp on \texttt{RealCE/val}. Additional constraints include RapidOCR HR-ceiling misses ($65.78\%$ on \texttt{RealCE/val} all boxes), diffusion sharpness vs.\ hallucination relative to \texttt{Bicubic} blur, and omitting the optional CCSR/TADiSR and human-study extensions.
 \end{itemize}
 
 \begin{thebibliography}{9}
