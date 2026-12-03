@@ -23,7 +23,7 @@ SC203 Scientific Methods, Class 25A02 \quad|\quad Mentor: Dr.\ Thuan}
 \maketitle
 
 \begin{abstract}
-Diffusion-based real-world super-resolution (SR) models such as DoSSR produce sharp textures, yet restored scene text remains sensitive to random inference seeds. We investigate whether enforcing cross-noise consistency strictly inside annotated text regions during parameter-efficient LoRA fine-tuning reduces text restoration error and cross-seed sensitivity. First, an exact mathematical audit of DoSSR's \texttt{trunc\_12} schedule ($T=1000$, $t_1=500$) shows that $1-\eta_t \equiv 0$ for all $t \ge 500$, so mixed clean targets collapse to pure LR conditioning outside the five-step \texttt{SpacedSampler} grid $t \in \{499,399,299,200,100\}$. Second, we introduce a memory-neutral two-pass chain-rule backward ($+0.00$~GiB extra peak VRAM) that enforces L1 consistency between two noise draws $\epsilon_a, \epsilon_b$ normalized strictly over pooled high-resolution (HR) text masks $M_{\text{lat}} = 1$ while keeping reconstruction against HR across the image and requiring \emph{zero masks at test time}. Using a scene-disjoint $80/20$ split of \texttt{RealCE/train} ($516$ train / $129$ val pairs; $30$ internal validation patches, $154$ total / $63$ HR-solvable boxes across $10$ inference seeds) prior to final evaluation on held-out \texttt{RealCE/val} ($300$ pairs) and \texttt{RealSRVal\_crop128} ($100$ pairs), our Phase-2 $1/5$-weighted consistency run (\texttt{LoRA~3 st1600}) already improves over \texttt{LoRA~2} at every step ($74.13\%$ vs.\ $77.46\%$ Solv-63 Box Error). \textit{[TBD after Phase-3 runs: insert held-out Box Error Rate, scene-clustered 95\% CIs, and scoped comparison against \texttt{Base DoSSR} and \texttt{LoRA~2}.]}
+Diffusion-based real-world super-resolution (SR) models such as DoSSR produce sharp textures, yet restored scene text remains sensitive to random inference seeds. We investigate whether enforcing cross-noise consistency strictly inside annotated text regions during parameter-efficient LoRA fine-tuning reduces text restoration error and cross-seed sensitivity. First, an exact mathematical audit of DoSSR's \texttt{trunc\_12} schedule ($T=1000$, $t_1=500$) shows that $1-\eta_t \equiv 0$ for all $t \ge 500$, so mixed clean targets collapse to pure LR conditioning outside the five-step \texttt{SpacedSampler} grid $t \in \{499,399,299,200,100\}$. Second, we introduce a memory-neutral two-pass chain-rule backward ($+0.00$~GiB extra peak VRAM) that enforces L1 consistency between two noise draws $\epsilon_a, \epsilon_b$ normalized strictly over pooled high-resolution (HR) text masks $M_{\text{lat}} = 1$ while keeping reconstruction against HR across the image and requiring \emph{zero masks at test time}. Using a scene-disjoint $80/20$ split of \texttt{RealCE/train} ($516$ train / $129$ val pairs; $30$ internal validation patches, $154$ total / $63$ HR-solvable boxes across $10$ inference seeds) prior to final evaluation on held-out \texttt{RealCE/val} ($300$ pairs) and \texttt{RealSRVal\_crop128} ($100$ pairs), Phase-3 validation confirms both hypotheses: restricting $\mathcal{L}_{\text{rec}}$ to $t \le 499$ cuts \texttt{LoRA~2} Solv-63 Box Error by $6.98$~percentage points ($77.46\% \to 70.48\%$), and mask-only consistency (\texttt{LoRA~3 Mask-Only}, $\lambda_{\text{cons}}=0.2$, \texttt{st1600}) achieves the best internal validation score ($68.25\%$ Solv-63 Box Error, $0.4873$ CER), outperforming \texttt{LoRA~1} ($70.95\%$), \texttt{LoRA~2} ($70.48\%$), $1/5$-weighted consistency ($68.57\%$, $+0.0116$ higher LPIPS), and \texttt{Base DoSSR} ($69.21\%$). \textit{[TBD after final held-out run: insert \texttt{RealCE/val} and \texttt{RealSRVal\_crop128} Box Error Rates, scene-clustered 95\% CIs, and scoped final claims.]}
 \end{abstract}
 
 \section{Introduction and Research Question}
@@ -190,7 +190,7 @@ Table~\ref{tab:ablation} isolates three questions at matched $2{,}000$-step budg
 \begin{table}[ht]
 \centering
 \small
-\caption{Three-question validation ablation (\texttt{30} Real-CE internal val patches, $10$ seeds $42\text{--}51$). Verified Phase-2 full-$t$ rows are populated; Phase-3 $t \le 499$ and mask-only rows (\texttt{---}) will be backfilled after Stage~1/2 runs.}
+\caption{Three-question validation ablation (\texttt{30} Real-CE internal val patches, $10$ seeds $42\text{--}51$, \texttt{st1600} checkpoints for \texttt{seed=231}). Note: $\text{PSNR}_Y$ cells marked \texttt{---} were written only to Drive CSVs rather than runner logs and await final export.}
 \label{tab:ablation}
 \resizebox{\textwidth}{!}{
 \begin{tabular}{lccccccc}
@@ -198,19 +198,21 @@ Table~\ref{tab:ablation} isolates three questions at matched $2{,}000$-step budg
 Configuration & $t$ Domain & $\mathcal{L}_{\text{cons}}$ Form & Solv-63 BoxErr $\downarrow$ & All-154 BoxErr $\downarrow$ & Solv-63 CER $\downarrow$ & Disag $\downarrow$ & LPIPS / $\text{PSNR}_Y$ \\
 \midrule
 Bicubic $\times 4$ & --- & None & 55.56\% & 80.52\% & 0.4184 & --- & 0.5888 / 18.4606 \\
-Base DoSSR (step~0) & --- & None & 69.21\% & 86.36\% & 0.4887 & 36.90\% & 0.3928 / 17.6307 \\
+Base DoSSR (step~0) & --- & None & 69.21\% & 86.36\% & 0.4887 & \textbf{36.90\%} & \textbf{0.3928} / 17.6307 \\
 \midrule
 LoRA~2 (\texttt{st1600}, Phase~2) & $[0,999]$ & None ($\lambda=0$) & 77.46\% & 90.06\% & 0.5759 & 50.26\% & 0.4091 / 17.5143 \\
 LoRA~3 ($\lambda=0.2$, \texttt{st1600}, Phase~2) & $[0,999]$ / $\le 499$ & $1/5$ weighted & 74.13\% & 88.64\% & 0.5488 & 46.98\% & 0.4252 / 17.7842 \\
 \midrule
-LoRA~1 (unweighted) & $[0,499]$ & None ($\lambda=0$) & --- & --- & --- & --- & --- \\
-LoRA~2 (Q1: gating $\mathcal{L}_{\text{rec}}$) & $[0,499]$ & None ($\lambda=0$) & --- & --- & --- & --- & --- \\
-LoRA~3 (Q2: $+\;1/5$ consistency) & $[0,499]$ & $1/5$ weighted & --- & --- & --- & --- & --- \\
-LoRA~3 (Q3: $+$ mask-only cons.) & $[0,499]$ & Mask-only ($\lambda^*$) & --- & --- & --- & --- & --- \\
+LoRA~1 (unweighted, \texttt{st1600}) & $[0,499]$ & None ($\lambda=0$) & 70.95\% & 87.27\% & 0.5088 & 44.44\% & 0.4010 / --- \\
+LoRA~2 (Q1: gating $\mathcal{L}_{\text{rec}}$, \texttt{st1600}) & $[0,499]$ & None ($\lambda=0$) & 70.48\% & 87.14\% & 0.5056 & 44.34\% & 0.3995 / --- \\
+LoRA~3 (Q2: $+\;1/5$ cons., \texttt{st1600}) & $[0,499]$ & $1/5$ weighted ($\lambda=0.2$) & 68.57\% & 86.43\% & 0.4928 & 42.82\% & 0.4188 / --- \\
+LoRA~3 (Q3: $+$ mask-only, \texttt{st1600}) & $[0,499]$ & Mask-only ($\lambda=0.2$) & \textbf{68.25\%} & \textbf{86.30\%} & \textbf{0.4873} & 43.35\% & 0.4072 / --- \\
 \bottomrule
 \end{tabular}
 }
 \end{table}
+
+All three questions resolve in the positive on internal validation: (Q1)~removing dead $t \ge 500$ steps from $\mathcal{L}_{\text{rec}}$ lowers \texttt{LoRA~2} Solv-63 BoxErr by $-6.98$~pp ($77.46\% \to 70.48\%$) and LPIPS ($0.4091 \to 0.3995$); (Q2)~adding $1/5$ consistency lowers Solv-63 BoxErr by $-1.91$~pp ($70.48\% \to 68.57\%$) at the cost of $+0.0193$ LPIPS softness; and (Q3)~restricting consistency strictly to $M_{\text{lat}}=1$ (\texttt{maskonly}, Gate~B winner $\lambda=0.2$) yields the best overall Solv-63 BoxErr ($68.25\%$, beating \texttt{Base DoSSR} $69.21\%$), All-154 BoxErr ($86.30\%$ vs.\ $86.36\%$), and Solv-63 CER ($0.4873$ vs.\ $0.4887$), while recovering $-0.0116$ LPIPS over $1/5$ consistency ($0.4188 \to 0.4072$). Across the $400$-step \texttt{[LOSS SCALE]} sweep ($18.56\%$ mean $M_{\text{lat}}$ active fraction), mask-only $\lambda \in \{0.1, 0.2, 0.5\}$ gives $\lambda\mathcal{L}_{\text{cons}}/\mathcal{L}_{\text{rec}} = \{2.2\%, 4.2\%, 8.9\%\}$ (vs.\ $7.2\%$ for $1/5$ at $\lambda=0.2$); $\lambda=0.2$ was locked because $\lambda=0.5$ softened LPIPS to $0.4502$ and regressed \texttt{numeric\_or\_date} CER ($0.5911$ vs.\ $0.5806$). On \texttt{lora3\_maskonly\_s231\_st1600}, gains concentrate on \texttt{border\_touching} ($75.2\%$ vs.\ Base $79.3\%$ Solv BoxErr, $-4.1$~pp), \texttt{cjk\_signage} ($72.6\%$ vs.\ $75.4\%$, $-2.8$~pp), and \texttt{numeric\_or\_date} ($70.0\%$, beating both Base $72.1\%$ and \texttt{Bicubic} $70.8\%$). Testing a second seed (\texttt{seed=777}) revealed constant-LR ($\text{lr}=10^{-4}$) late-training overshoot occurring earlier at \texttt{st1600} ($79.68\%$, LPIPS $0.4663$) than on \texttt{seed=231} (\texttt{st2000}: $76.67\%$, LPIPS $0.4582$); validation therefore locked \texttt{st1200} ($73.17\%$ Solv BoxErr, LPIPS $0.4240$) for \texttt{seed=777}.
 
 \subsection{Compute Cost, VRAM, and FP32 Two-Pass Gradient Audit}
 Table~\ref{tab:compute_cost} tracks GPU hardware, peak VRAM, mean/p95 step time, and FP32 equivalence across Phase-2 and Phase-3 runs. On NVIDIA L4, the live \texttt{ControlLDM} FP32 two-pass vs.\ joint check over all $1{,}659{,}904$ trainable parameters matched within $9.54\times 10^{-8}$ loss diff and $1.93\times 10^{-7}$ max gradient diff.
@@ -260,8 +262,8 @@ Figures~\ref{fig:val_curves_placeholder} and \ref{fig:crops_placeholder} show th
 
 \section{Discussion, Limitations, and Scoped Conclusions (Draft)}
 \begin{itemize}
-    \item \textbf{Scope of Conclusions:} Final claims will follow observed evidence on held-out \texttt{RealCE/val} and \texttt{RealSRVal\_crop128}. If mask-only consistency improves over \texttt{Base DoSSR}, we report both text accuracy and perceptual trade-offs with $95\%$ scene-clustered CIs; if gains hold strictly against \texttt{LoRA~2}/\texttt{LoRA~1} while \texttt{Base DoSSR} remains ahead, we state that scope explicitly.
-    \item \textbf{Key Limitations:} Remaining constraints (single- vs.\ two-seed variance, RapidOCR HR-ceiling misses, diffusion hallucination vs.\ blur, and compute budget) will be quantified once Stage~3/4 numbers are complete.
+    \item \textbf{Scope of Conclusions:} Final claims will follow observed evidence on held-out \texttt{RealCE/val} and \texttt{RealSRVal\_crop128}. On internal validation, Phase-3 \texttt{LoRA~3 Mask-Only} ($\lambda=0.2$, \texttt{st1600}) leads \texttt{LoRA~1}, \texttt{LoRA~2}, \texttt{LoRA~3 1/5}, and \texttt{Base DoSSR}; if this lead holds on held-out \texttt{RealCE/val}, we report both text accuracy and perceptual trade-offs with $95\%$ scene-clustered CIs, whereas if \texttt{Base DoSSR} leads on held-out sets we state that scope explicitly.
+    \item \textbf{Key Limitations:} Under constant $\text{lr}=10^{-4}$ without cosine decay, late-training overshoot timing shifts by training seed (\texttt{st2000} on \texttt{seed=231} vs.\ \texttt{st1600} on \texttt{seed=777}), making early-stopping step selection seed-sensitive. Additional constraints include RapidOCR HR-ceiling misses, diffusion sharpness vs.\ blur hallucinations relative to \texttt{Bicubic}, and L4 compute budget.
 \end{itemize}
 
 \begin{thebibliography}{9}

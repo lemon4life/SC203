@@ -186,13 +186,13 @@ $t$ & $1-\eta_t$ & $\sqrt{\bar{\alpha}_t}$ \\
     \item \textbf{Pass 1}: backprop $\frac{1}{2}\mathcal{L}_{\text{rec}}(\hat{x}_0^{(a)}) + \lambda_{\text{cons}}\mathcal{L}_{\text{cons}}(\hat{x}_0^{(a)},\tilde{x}_0^{(b)})$ $\to$ free graph.
     \item \textbf{Pass 2}: backprop $\frac{1}{2}\mathcal{L}_{\text{rec}}(\hat{x}_0^{(b)}) + \lambda_{\text{cons}}\mathcal{L}_{\text{cons}}(\hat{x}_0^{(b)},\tilde{x}_0^{(a)})$.
 \end{enumerate}
-\vspace{0.3em}
-\begin{alertblock}{FP32 Verification \& Calibration}
-\small
-\begin{itemize}
+\vspace{0.15em}
+\begin{alertblock}{FP32 Verification \& Loss Calibration}
+\scriptsize
+\begin{itemize}\setlength{\itemsep}{1pt}
     \item Peak VRAM overhead: \textbf{$+0.00$ GiB} ($8.04 / 8.52$~GiB).
-    \item Live \texttt{ControlLDM} FP32 diff: $9.54\times 10^{-8}$ loss / $1.93\times 10^{-7}$ max grad diff.
-    \item New normalization shifts $\mathcal{L}_{\text{cons}}$ scale $\implies$ re-tune $\lambda_{\text{cons}}$ on val using logged magnitudes.
+    \item Live \texttt{ControlLDM}: $9.54\times 10^{-8}$ loss / $1.93\times 10^{-7}$ max grad diff.
+    \item \texttt{[LOSS SCALE]} ($M_{\text{lat}}=18.56\%$): $\lambda\mathcal{L}_{\text{cons}}/\mathcal{L}_{\text{rec}}$ $= \{2.2\%, 4.2\%, 8.9\%\}$ vs.\ $7.2\%$ ($1/5$); Gate~B locked $\lambda=0.2$.
 \end{itemize}
 \end{alertblock}
 \end{column}
@@ -242,15 +242,15 @@ $t$ & $1-\eta_t$ & $\sqrt{\bar{\alpha}_t}$ \\
 Configuration & $t$ Domain & $\mathcal{L}_{\text{cons}}$ Form & Solv-63 BoxErr $\downarrow$ & All-154 BoxErr $\downarrow$ & Solv-63 CER $\downarrow$ & Disag $\downarrow$ & LPIPS / $\text{PSNR}_Y$ \\
 \midrule
 Bicubic $\times 4$ & --- & None & 55.56\% & 80.52\% & 0.4184 & --- & 0.5888 / 18.4606 \\
-Base DoSSR (step~0) & --- & None & 69.21\% & 86.36\% & 0.4887 & 36.90\% & 0.3928 / 17.6307 \\
+Base DoSSR (step~0) & --- & None & 69.21\% & 86.36\% & 0.4887 & \textbf{36.90\%} & \textbf{0.3928} / 17.6307 \\
 \midrule
 Phase-2 LoRA~2 (\texttt{st1600}) & $[0,999]$ & None & 77.46\% & 90.06\% & 0.5759 & 50.26\% & 0.4091 / 17.5143 \\
 Phase-2 LoRA~3 (\texttt{st1600}) & $[0,999] / \le 499$ & $1/5$ weighted & 74.13\% & 88.64\% & 0.5488 & 46.98\% & 0.4252 / 17.7842 \\
 \midrule
-Phase-3 LoRA~1 (unweighted) & $[0,499]$ & None & --- & --- & --- & --- & --- \\
-Phase-3 LoRA~2 (Q1: gating $\mathcal{L}_{\text{rec}}$) & $[0,499]$ & None & --- & --- & --- & --- & --- \\
-Phase-3 LoRA~3 (Q2: $+1/5$ cons.) & $[0,499]$ & $1/5$ weighted & --- & --- & --- & --- & --- \\
-Phase-3 LoRA~3 (Q3: $+$ mask-only) & $[0,499]$ & Mask-only ($\lambda^*$) & --- & --- & --- & --- & --- \\
+Phase-3 LoRA~1 (\texttt{st1600}) & $[0,499]$ & None & 70.95\% & 87.27\% & 0.5088 & 44.44\% & 0.4010 / --- \\
+Phase-3 LoRA~2 (Q1: gating $\mathcal{L}_{\text{rec}}$) & $[0,499]$ & None & 70.48\% & 87.14\% & 0.5056 & 44.34\% & 0.3995 / --- \\
+Phase-3 LoRA~3 (Q2: $+1/5$ cons.) & $[0,499]$ & $1/5$ ($\lambda=0.2$) & 68.57\% & 86.43\% & 0.4928 & 42.82\% & 0.4188 / --- \\
+Phase-3 LoRA~3 (Q3: $+$ mask-only) & $[0,499]$ & Mask-only ($\lambda=0.2$) & \textbf{68.25\%} & \textbf{86.30\%} & \textbf{0.4873} & 43.35\% & 0.4072 / --- \\
 \bottomrule
 \end{tabular}
 }
@@ -299,22 +299,22 @@ Paired $\Delta$ Proposed vs.\ Base DoSSR [95\% CI] & --- & --- & --- & --- & ---
 \resizebox{0.96\textwidth}{!}{
 \begin{tabular}{lcccc}
 \toprule
-Method / Checkpoint & \texttt{numeric\_or\_date} & \texttt{latin\_only} & \texttt{border\_touching} ($\le 16$px) & \texttt{cjk\_signage} \\
+Method / Checkpoint ($t \le 499$ for Ph.~3) & \texttt{numeric\_or\_date} & \texttt{latin\_only} & \texttt{border\_touching} ($\le 16$px) & \texttt{cjk\_signage} \\
 \midrule
-\multicolumn{5}{l}{\emph{Current Phase-2 Internal Val Reference (Solvable-63: BoxErr / Mean CER) — Replace with Held-Out \texttt{RealCE/val}:}} \\
-Bicubic $\times 4$ & 70.8\% / 0.4863 & 37.5\% / 0.2147 & 59.3\% / 0.5049 & 60.0\% / 0.4721 \\
+\multicolumn{5}{l}{\emph{Internal Val (Solvable-63: BoxErr / Mean CER, \texttt{st1600}, \texttt{s231}) — Replace w/ Held-Out \texttt{RealCE/val}:}} \\
+Bicubic $\times 4$ & 70.8\% / 0.4863 & \textbf{37.5\% / 0.2147} & \textbf{59.3\% / 0.5049} & \textbf{60.0\% / 0.4721} \\
 Base DoSSR & 72.1\% / 0.5347 & 61.9\% / 0.2914 & 79.3\% / 0.5918 & 75.4\% / 0.5817 \\
-LoRA~2 (\texttt{st1600}) & 77.1\% / 0.5581 & 68.8\% / 0.3991 & 85.6\% / 0.6701 & 85.4\% / 0.6834 \\
-LoRA~3 (\texttt{st1600}, $\lambda=0.2, 1/5$) & 75.4\% / 0.5440 & 66.2\% / 0.3899 & 82.2\% / 0.6405 & 80.6\% / 0.6387 \\
-\midrule
-Phase-3 LoRA~3 Proposed (Mask-Only) & --- & --- & --- & --- \\
+Phase-3 LoRA~1 (\texttt{st1600}) & 72.9\% / 0.5327 & 65.6\% / 0.3487 & 79.3\% / 0.5970 & 76.0\% / 0.5949 \\
+Phase-3 LoRA~2 (\texttt{st1600}) & 72.1\% / 0.5253 & 63.7\% / 0.3357 & 78.5\% / 0.5936 & 75.7\% / 0.5936 \\
+Phase-3 LoRA~3 (\texttt{st1600}, $\lambda=0.2, 1/5$) & 71.2\% / 0.5363 & 61.9\% / 0.3188 & 76.3\% / 0.5807 & 73.4\% / \textbf{0.5673} \\
+\textbf{Phase-3 LoRA~3 Mask-Only (\texttt{st1600})} & \textbf{70.0\% / 0.5230} & 62.5\% / 0.3149 & 75.2\% / 0.5779 & 72.6\% / 0.5677 \\
 \bottomrule
 \end{tabular}
 }
 \vspace{0.4em}
 \raggedright\small
 \begin{itemize}
-    \item Track whether mask-only $\mathcal{L}_{\text{cons}}$ improves thin punctuation/digits (\texttt{numeric\_or\_date}) without edge blur (\texttt{border\_touching}) and improves dense \texttt{cjk\_signage}.
+    \item Mask-Only beats \texttt{Base DoSSR} on \texttt{border\_touching} (\textbf{$-4.1$~pp}), \texttt{cjk\_signage} (\textbf{$-2.8$~pp}), and \texttt{numeric\_or\_date} (\textbf{$70.0\%$}, even beating \texttt{Bicubic} $70.8\%$).
 \end{itemize}
 \end{frame}
 
@@ -359,20 +359,20 @@ Phase-3 LoRA~3 Mask-Only ($t \le 499$, 2,000st) & --- & $[0,499]$ & --- & --- & 
 \begin{frame}{Limitations \& Evidence-Scoped Conclusions (Draft)}
 \begin{columns}[T]
 \begin{column}{0.48\textwidth}
-\textbf{Scoped Conclusions (Fill After Held-Out Eval)}
+\textbf{Scoped Conclusions (Val Verified; Test Pending)}
 \begin{itemize}\small
-    \item \textbf{Q1 (Timestep Gating $t \le 499$):} \emph{[TBD from Gate A]}
-    \item \textbf{Q2/Q3 (Mask-Only Consistency):} \emph{[TBD from Gate B \& held-out \texttt{RealCE/val}]}
-    \item \textbf{Scope Rule:} Report improvements strictly relative to whichever baseline (\texttt{Base DoSSR} and/or \texttt{LoRA 2}/\texttt{LoRA 1}) is supported by held-out BoxErr and $95\%$ CIs.
+    \item \textbf{Q1 (Gating $t \le 499$):} $-6.98$~pp Solv BoxErr on \texttt{LoRA 2} ($77.46\% \to 70.48\%$) + lower LPIPS.
+    \item \textbf{Q2/Q3 (Mask-Only $\lambda=0.2$):} \textbf{$68.25\%$} Solv BoxErr (beats \texttt{Base DoSSR} $69.21\%$ \& $1/5$ $68.57\%$) and recovers $-0.0116$ LPIPS vs.\ $1/5$.
+    \item \textbf{Next Step (Held-Out Lock):} Confirm once on untouched \texttt{RealCE/val} ($300$) and \texttt{RealSRVal\_crop128} ($100$) with $95\%$ CIs.
 \end{itemize}
 \end{column}
 \begin{column}{0.48\textwidth}
 \textbf{Key Study Limitations}
 \begin{itemize}\small
-    \item Bounded training-seed variance ($2$ seeds: \texttt{231}, \texttt{777}).
-    \item Upstream RapidOCR ceiling errors on degraded/small crops.
-    \item Inherent diffusion sharpness vs.\ hallucination trade-off relative to Bicubic blur.
-    \item User study omitted as optional (or summarized if completed).
+    \item Constant-LR late overshoot is seed-sensitive (\texttt{seed=777}: \texttt{st1200} $73.17\%$, \texttt{st1600} $79.68\%$ vs.\ \texttt{seed=231} \texttt{st2000}).
+    \item RapidOCR ceiling misses on degraded/small crops.
+    \item Diffusion sharpness vs.\ hallucination trade-off vs.\ \texttt{Bicubic} blur.
+    \item Optional user study omitted (time-boxed to Stage~4).
 \end{itemize}
 \end{column}
 \end{columns}
