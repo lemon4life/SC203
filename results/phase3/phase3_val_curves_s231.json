@@ -1,0 +1,28 @@
+{
+  "source": "docs/fact_sheet_phase3_val.md (Notebook 05 CELL 03 and CELL 05 stdout, seed=231, 30 internal Real-CE val patches, 10 seeds 42..51)",
+  "steps": [400, 800, 1200, 1600, 2000],
+  "references": {
+    "Base DoSSR": {"solv_boxerr": 69.21, "solv_cer": 0.4887, "solv_disag": 36.90, "lpips": 0.3928},
+    "Bicubic x4": {"solv_boxerr": 55.56, "solv_cer": 0.4184, "solv_disag": null, "lpips": 0.5888}
+  },
+  "runs": {
+    "lora2_t499_s231": {
+      "solv_boxerr": [82.54, 76.03, 74.44, 70.48, 77.46],
+      "solv_cer": [0.6131, 0.5608, 0.5371, 0.5056, 0.5913],
+      "solv_disag": [50.65, 50.30, 49.49, 44.34, 42.05],
+      "lpips": [0.4088, 0.4051, 0.4028, 0.3995, 0.4412]
+    },
+    "lora3_t499_w15_s231": {
+      "solv_boxerr": [78.41, 73.17, 70.16, 68.57, 77.30],
+      "solv_cer": [0.5917, 0.5394, 0.5146, 0.4928, 0.6230],
+      "solv_disag": [50.34, 46.24, 43.56, 42.82, 33.33],
+      "lpips": [0.4403, 0.4284, 0.4263, 0.4188, 0.4877]
+    },
+    "lora3_maskonly_s231": {
+      "solv_boxerr": [79.68, 73.81, 71.75, 68.25, 76.67],
+      "solv_cer": [0.6010, 0.5425, 0.5164, 0.4873, 0.5995],
+      "solv_disag": [50.76, 46.95, 45.01, 43.35, 34.85],
+      "lpips": [0.4208, 0.4145, 0.4084, 0.4072, 0.4582]
+    }
+  }
+}
