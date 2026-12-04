@@ -243,8 +243,8 @@ Phase-3 LoRA~1 ($t \le 499$, 2,000st) & --- & $[0,499]$ & --- & --- & --- & Unwe
 }
 \end{table}
 
-\subsection{Placeholder Validation Curves and Visual Crop Slots}
-Figures~\ref{fig:val_curves_placeholder} and \ref{fig:crops_placeholder} show the current Phase-2 validation trajectories and representative \texttt{seed=42} visual crops as placeholders; both will be updated with final Phase-3 curves and same-image/same-seed success and failure crops from held-out evaluation.
+\subsection{Validation Curves and Held-Out Visual Crop Comparison}
+Figure~\ref{fig:val_curves_placeholder} shows the Phase-2 validation trajectories as reference curves prior to Phase-3 plotting, while Figure~\ref{fig:crops_heldout} presents held-out same-image visual crop strips across \texttt{HR}, \texttt{Bicubic}, \texttt{Base DoSSR}, \texttt{LoRA~1}, \texttt{LoRA~2}, and \texttt{LoRA~3 (Ours)}.
 
 \begin{figure}[ht]
 \centering
@@ -256,12 +256,14 @@ Figures~\ref{fig:val_curves_placeholder} and \ref{fig:crops_placeholder} show th
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.96\linewidth]{figures/02_numeric_500meters_improved.png}\\[2pt]
-{\scriptsize (a) Numeric/unit (\texttt{500meters}, \texttt{renew\_71} box~1) --- Representative improvement with consistency}\\[4pt]
-\includegraphics[width=0.96\linewidth]{figures/01_numeric_20240617.png}\\[2pt]
-{\scriptsize (b) Thin slashes (\texttt{2024/06/17}, \texttt{renew\_29} box~1) --- Representative thin-punctuation failure}
-\caption{Placeholder representative same-image, same-seed (\texttt{seed=42}) success/failure strips. Final report will expand across all final baselines including \texttt{LoRA~1} and \texttt{LoRA~3 Mask-Only}.}
-\label{fig:crops_placeholder}
+\includegraphics[width=0.96\linewidth]{figures/phase_3/01_heldout_win_sugar.png}\\[2pt]
+{\scriptsize (a) Win (\texttt{sugar}): \texttt{Base DoSSR} shifts to ``suger'', whereas \texttt{LoRA~3 (Ours)} restores crisp ``sugar'' over \texttt{LoRA~1/2}}\\[4pt]
+\includegraphics[width=0.96\linewidth]{figures/phase_3/03_heldout_win_date_2021129.png}\\[2pt]
+{\scriptsize (b) Drift recovery (\texttt{2021-12-9}): \texttt{LoRA~1/2} corrupt ``2021'' to ``2921-11-9''; \texttt{LoRA~3} recovers ``2021'' while \texttt{Base DoSSR} remains exact}\\[4pt]
+\includegraphics[width=0.96\linewidth]{figures/phase_3/04_heldout_fail_percent_22.png}\\[2pt]
+{\scriptsize (c) Held-out failure (\texttt{22\%}): \texttt{Base DoSSR} preserves ``22\%'', while fine-tuned \texttt{LoRA~1/2/3} hallucinate digits in place of ``\%''}
+\caption{Representative held-out visual crop strips comparing \texttt{HR}, \texttt{Bicubic}, \texttt{Base DoSSR}, \texttt{LoRA~1}, \texttt{LoRA~2}, and \texttt{LoRA~3 (Ours)} (left to right), illustrating clean glyph restoration, partial fine-tuning drift recovery, and symbol hallucination.}
+\label{fig:crops_heldout}
 \end{figure}
 
 \section{Discussion, Limitations, and Scoped Conclusions}

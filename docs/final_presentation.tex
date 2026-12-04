@@ -321,15 +321,15 @@ LoRA~3 Mask-Only (\texttt{s777}, \texttt{st1200}) & 77.26\% / 0.6532 & 75.02\% /
 \end{frame}
 
 % --- SLIDE 11: QUALITATIVE VISUAL CROPS ---
-\begin{frame}{Qualitative Crops (Same Image, Same Seed — Placeholder)}
+\begin{frame}{Held-Out Qualitative Crops (Success, Drift Recovery \& Failure)}
 \centering
-\includegraphics[width=0.92\textwidth]{figures/02_numeric_500meters_improved.png}\\
-{\scriptsize (a) Numeric/unit (\texttt{500meters}, \texttt{renew\_71} box~1) --- Success: consistency restores leading digit ``5''}\\[5pt]
-\includegraphics[width=0.92\textwidth]{figures/03_latin_paas.png}\\
-{\scriptsize (b) Latin (\texttt{paas}, \texttt{renew\_114} box~1) --- Success: consistency avoids ``Pees'' vowel collapse}\\[5pt]
-\includegraphics[width=0.92\textwidth]{figures/01_numeric_20240617.png}\\
-{\scriptsize (c) Thin date slashes (\texttt{2024/06/17}, \texttt{renew\_29} box~1) --- Failure mode on ultra-thin diagonal strokes}\\[4pt]
-{\scriptsize \emph{Columns (L--R): HR, Bicubic, Base DoSSR, LoRA 2 st1600, LoRA 3 (0.5), LoRA 3 st1600, LoRA 3 st2000 (seed=42). Will add LoRA 1 \& Mask-Only.}}
+\includegraphics[width=0.90\textwidth]{figures/phase_3/01_heldout_win_sugar.png}\\
+{\scriptsize (a) Win (\texttt{sugar}): \texttt{Base DoSSR} shifts to ``suger''; \texttt{LoRA 3 (Ours)} restores crisp ``sugar'' over \texttt{LoRA 1/2}}\\[4pt]
+\includegraphics[width=0.90\textwidth]{figures/phase_3/03_heldout_win_date_2021129.png}\\
+{\scriptsize (b) Drift recovery (\texttt{2021-12-9}): \texttt{LoRA 1/2} read ``2921-11-9''; \texttt{LoRA 3} fixes ``2021'' while \texttt{Base DoSSR} stays exact}\\[4pt]
+\includegraphics[width=0.90\textwidth]{figures/phase_3/04_heldout_fail_percent_22.png}\\
+{\scriptsize (c) Held-out failure (\texttt{22\%}): \texttt{Base DoSSR} keeps ``22\%'', while all LoRAs hallucinate ``\%'' into digits}\\[3pt]
+{\scriptsize \emph{Columns (L--R): HR, Bicubic, Base DoSSR, LoRA 1, LoRA 2, LoRA 3 (Ours).}}
 \end{frame}
 
 % --- SLIDE 12: COMPUTE COST ---
