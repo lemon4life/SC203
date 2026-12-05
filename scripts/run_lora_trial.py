@@ -437,6 +437,33 @@ def resolve_variant_hyperparams(
     raise ValueError(f"Unsupported variant: {variant}")
 
 
+def compute_step_lr(
+    step: int,
+    max_steps: int,
+    base_lr: float,
+    *,
+    lr_scheduler: str = "constant",
+    warmup_steps: int = 0,
+    min_lr: float = 1e-6,
+) -> float:
+    """Compute optimizer learning rate for 1-indexed step under constant or warmup+cosine decay."""
+    if lr_scheduler not in ("constant", "cosine"):
+        raise ValueError(f"Unsupported lr_scheduler: {lr_scheduler!r}")
+    if warmup_steps < 0:
+        raise ValueError(f"warmup_steps must be non-negative, got {warmup_steps}")
+    if min_lr < 0.0:
+        raise ValueError(f"min_lr must be non-negative, got {min_lr}")
+    base_lr_f = float(base_lr)
+    min_lr_f = float(min_lr)
+    if warmup_steps > 0 and step <= warmup_steps:
+        return base_lr_f * (float(step) / float(warmup_steps))
+    if lr_scheduler == "constant":
+        return base_lr_f
+    denom = max(1, int(max_steps) - int(warmup_steps))
+    progress = min(1.0, max(0.0, float(step - warmup_steps) / float(denom)))
+    return min_lr_f + 0.5 * (base_lr_f - min_lr_f) * (1.0 + math.cos(math.pi * progress))
+
+
 def run_training_loop(
     *,
     model: Any,
@@ -457,6 +484,10 @@ def run_training_loop(
     sample_t_max: int | None = None,
     cons_t_min: int = 0,
     cons_t_max: int | None = None,
+    lr_scheduler: str = "constant",
+    warmup_steps: int = 0,
+    min_lr: float = 1e-6,
+    weight_decay: float = 0.0,
     seed: int,
     device: str,
     precision: str,
@@ -470,6 +501,14 @@ def run_training_loop(
         raise ValueError(
             f"Controlled pilot fixes num_noise_samples == 2, got {num_noise_samples}"
         )
+    if lr_scheduler not in ("constant", "cosine"):
+        raise ValueError(f"Unsupported lr_scheduler: {lr_scheduler!r}")
+    if warmup_steps < 0:
+        raise ValueError(f"warmup_steps must be non-negative, got {warmup_steps}")
+    if min_lr < 0.0:
+        raise ValueError(f"min_lr must be non-negative, got {min_lr}")
+    if weight_decay < 0.0:
+        raise ValueError(f"weight_decay must be non-negative, got {weight_decay}")
     alpha_text_val, lambda_cons_val, alpha_cons_val = resolve_variant_hyperparams(
         variant, alpha_text, lambda_cons, alpha_cons_text
     )
@@ -499,12 +538,13 @@ def run_training_loop(
         f"[{variant}] Start training: max_steps={max_steps} optimizer updates x grad_accum={grad_accum} "
         f"= {total_expected_minibatches} minibatches ({total_expected_minibatches * num_noise_samples} noise forwards) | "
         f"alpha_text={alpha_text_val} | lambda_cons={lambda_cons_val} | cons_mask_only={bool(cons_mask_only)} | "
+        f"lr={lr} ({lr_scheduler}, warmup={warmup_steps}, min_lr={min_lr}, wd={weight_decay}) | "
         f"sample_t_window=[{sample_t_min_val}, {sample_t_max_val}] | "
         f"cons_t_window=[{cons_t_min_val}, {cons_t_max_val}] | seed={seed} | precision={precision}",
         flush=True,
     )
 
-    optimizer = torch.optim.AdamW(lora_params, lr=lr, weight_decay=0.0)
+    optimizer = torch.optim.AdamW(lora_params, lr=lr, weight_decay=float(weight_decay))
     use_amp = device.startswith("cuda") and precision == "fp16"
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
 
@@ -519,6 +559,16 @@ def run_training_loop(
     total_cons_active_minibatches = 0
 
     for step in range(1, max_steps + 1):
+        current_lr = compute_step_lr(
+            step,
+            max_steps,
+            lr,
+            lr_scheduler=lr_scheduler,
+            warmup_steps=warmup_steps,
+            min_lr=min_lr,
+        )
+        for group in optimizer.param_groups:
+            group["lr"] = current_lr
         optimizer.zero_grad(set_to_none=True)
         if device.startswith("cuda") and torch.cuda.is_available():
             torch.cuda.synchronize()
@@ -632,7 +682,7 @@ def run_training_loop(
             "cons_active_cum_ratio": round(
                 total_cons_active_minibatches / float(max(1, total_minibatches)), 4
             ),
-            "lr": lr,
+            "lr": round(current_lr, 8),
             "step_time_sec": round(step_sec, 4),
             "peak_vram_allocated_gib": round(peak_alloc, 4),
             "peak_vram_reserved_gib": round(peak_res, 4),
@@ -642,6 +692,7 @@ def run_training_loop(
         if step == 1 or step % log_every == 0 or step == max_steps:
             print(
                 f"[{variant}] step={step}/{max_steps} (mb={total_minibatches}) | t={step_t_list} "
+                f"| lr={current_lr:.2e} "
                 f"| cons_act={step_cons_active}/{grad_accum} (cum={100.0 * row['cons_active_cum_ratio']:.1f}%) "
                 f"| total={row['total_loss']:.4f} | rec={row['rec_loss']:.4f} | text_l1={row['text_l1']:.4f} "
                 f"| cons={row['cons_loss']:.4f} | lam*cons={row['cons_weighted_loss']:.4f} "
@@ -661,6 +712,10 @@ def run_training_loop(
                     "minibatches": total_minibatches,
                     "rank": rank,
                     "alpha": alpha,
+                    "lr_scheduler": lr_scheduler,
+                    "warmup_steps": int(warmup_steps),
+                    "min_lr": float(min_lr),
+                    "weight_decay": float(weight_decay),
                     "lambda_cons": lambda_cons_val,
                     "cons_mask_only": bool(cons_mask_only),
                     "sample_t_min": sample_t_min_val,
@@ -680,6 +735,10 @@ def run_training_loop(
             "minibatches": total_minibatches,
             "rank": rank,
             "alpha": alpha,
+            "lr_scheduler": lr_scheduler,
+            "warmup_steps": int(warmup_steps),
+            "min_lr": float(min_lr),
+            "weight_decay": float(weight_decay),
             "lambda_cons": lambda_cons_val,
             "cons_mask_only": bool(cons_mask_only),
             "sample_t_min": sample_t_min_val,
@@ -732,6 +791,10 @@ def run_training_loop(
         "rank": rank,
         "alpha": alpha,
         "lr": lr,
+        "lr_scheduler": lr_scheduler,
+        "warmup_steps": int(warmup_steps),
+        "min_lr": float(min_lr),
+        "weight_decay": float(weight_decay),
         "max_steps": max_steps,
         "grad_accum": grad_accum,
         "total_minibatches": total_minibatches,
@@ -961,6 +1024,97 @@ def run_dry_run_cpu() -> int:
         assert manifest_for(lora_cfg)["per_image_seed"] is True
         cmd = build_command(lora_cfg, tmp / "l")
         assert "--lora-weights" in cmd and "--per-image-seed" in cmd
+        assert "--lora-scale" not in cmd
+
+        scaled_cfg = dict(lora_cfg, lora_scale=0.5)
+        assert manifest_for(scaled_cfg)["lora_scale"] == 0.5
+        cmd_scaled = build_command(scaled_cfg, tmp / "ls")
+        assert "--lora-scale" in cmd_scaled and "0.5" in cmd_scaled
+
+        # Verify compute_step_lr progression (constant, warmup+constant, warmup+cosine)
+        assert abs(compute_step_lr(1, 10, 1e-4, lr_scheduler="constant") - 1e-4) < 1e-12
+        assert abs(compute_step_lr(1, 10, 1e-4, lr_scheduler="constant", warmup_steps=2) - 5e-5) < 1e-12
+        assert abs(compute_step_lr(2, 10, 1e-4, lr_scheduler="cosine", warmup_steps=2, min_lr=1e-6) - 1e-4) < 1e-12
+        assert abs(compute_step_lr(10, 10, 1e-4, lr_scheduler="cosine", warmup_steps=2, min_lr=1e-6) - 1e-6) < 1e-12
+
+        # Verify cosine LR training loop + lora_scale=0.0/0.5 inference residual scaling
+        cos_dir = tmp / "out_cosine"
+        cos_loader = DataLoader(ds, batch_size=1, shuffle=False)
+        cos_model = _MockControlLDM()
+        cos_model.eval()
+        inject_lora_adapters(cos_model, rank=2, alpha=4.0)
+        cos_summary = run_training_loop(
+            model=cos_model,
+            dataloader=cos_loader,
+            output_dir=cos_dir,
+            variant="lora3",
+            rank=2,
+            alpha=4.0,
+            lr=1e-3,
+            lr_scheduler="cosine",
+            warmup_steps=1,
+            min_lr=1e-6,
+            weight_decay=1e-2,
+            max_steps=4,
+            grad_accum=2,
+            num_noise_samples=2,
+            alpha_text=5.0,
+            lambda_cons=0.2,
+            alpha_cons_text=5.0,
+            cons_mask_only=True,
+            sample_t_min=0,
+            sample_t_max=499,
+            cons_t_min=0,
+            cons_t_max=499,
+            seed=231,
+            device="cpu",
+            precision="fp32",
+            log_every=2,
+            save_every=2,
+            config_meta={"dry_run_cpu": True, "cosine": True},
+        )
+        assert cos_summary["lr_scheduler"] == "cosine"
+        assert cos_summary["weight_decay"] == 1e-2
+        with (cos_dir / "lora_train_log.csv").open("r", encoding="utf-8") as log_f:
+            cos_rows = list(csv.DictReader(log_f))
+        assert len(cos_rows) == 4
+        assert abs(float(cos_rows[0]["lr"]) - 1e-3) < 1e-7
+        assert abs(float(cos_rows[-1]["lr"]) - 1e-6) < 1e-7
+
+        cos_w = Path(cos_summary["weights_path"])
+        probe_x = torch.randn(1, 4, 8, 8)
+        probe_noise = torch.randn(1, 4, 8, 8)
+        probe_cond = {"c_preprocess": [torch.randn(1, 4, 8, 8)]}
+        probe_t = torch.tensor([100])
+        base_probe = _MockControlLDM()
+        base_probe.load_state_dict(
+            {k: v for k, v in cos_model.state_dict().items() if "base_layer" not in k and "lora_" not in k},
+            strict=False,
+        )
+        # Re-use cos_model base weights with scale=0.0 vs 0.5 vs 1.0
+        m_full = _MockControlLDM()
+        m_full.load_state_dict(base_probe.state_dict(), strict=False)
+        m0 = _MockControlLDM()
+        m0.load_state_dict(base_probe.state_dict(), strict=False)
+        m_half = _MockControlLDM()
+        m_half.load_state_dict(base_probe.state_dict(), strict=False)
+        # Match frozen base layers to cos_model
+        for tgt in (m_full, m0, m_half):
+            tgt.control_model["to_q"].load_state_dict({"weight": cos_model.control_model["to_q"].base_layer.weight.detach(), "bias": cos_model.control_model["to_q"].base_layer.bias.detach()})
+            tgt.control_model["to_k"].load_state_dict({"weight": cos_model.control_model["to_k"].base_layer.weight.detach(), "bias": cos_model.control_model["to_k"].base_layer.bias.detach()})
+            tgt.model["diffusion_model"]["output_blocks"][0]["to_v"].load_state_dict({"weight": cos_model.model["diffusion_model"]["output_blocks"][0]["to_v"].base_layer.weight.detach(), "bias": cos_model.model["diffusion_model"]["output_blocks"][0]["to_v"].base_layer.bias.detach()})
+        with torch.no_grad():
+            y_base = m0.predict_x0_out_mix(probe_x, probe_cond["c_preprocess"][0], probe_cond, probe_t, noise=probe_noise)
+            load_lora_state_dict(m0, cos_w, lora_scale=0.0)
+            y_s0 = m0.predict_x0_out_mix(probe_x, probe_cond["c_preprocess"][0], probe_cond, probe_t, noise=probe_noise)
+            assert float((y_s0 - y_base).abs().max().item()) < 1e-6
+            load_lora_state_dict(m_full, cos_w, lora_scale=1.0)
+            load_lora_state_dict(m_half, cos_w, lora_scale=0.5)
+            y_s1 = m_full.predict_x0_out_mix(probe_x, probe_cond["c_preprocess"][0], probe_cond, probe_t, noise=probe_noise)
+            y_s05 = m_half.predict_x0_out_mix(probe_x, probe_cond["c_preprocess"][0], probe_cond, probe_t, noise=probe_noise)
+            # Verify scaled residuals remain strictly non-zero and increase with scale
+            assert float((y_s05 - y_s0).abs().max().item()) > 0.0
+            assert float((y_s1 - y_s0).abs().max().item()) > float((y_s05 - y_s0).abs().max().item()) * 1.1
 
     dossr_dir = REPO_ROOT / "external" / "DOSSR"
     if (dossr_dir / "ldm" / "modules" / "diffusionmodules" / "util.py").is_file():
@@ -1004,6 +1158,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--rank", type=int, default=None)
     parser.add_argument("--alpha", type=float, default=None)
     parser.add_argument("--lr", type=float, default=None)
+    parser.add_argument("--lr-scheduler", choices=("constant", "cosine"), default=None)
+    parser.add_argument("--warmup-steps", type=int, default=None)
+    parser.add_argument("--min-lr", type=float, default=None)
+    parser.add_argument("--weight-decay", type=float, default=None)
     parser.add_argument("--max-steps", type=int, default=None)
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--grad-accum", type=int, default=None)
@@ -1081,6 +1239,10 @@ def main(argv: list[str] | None = None) -> int:
     rank = int(pick("rank", args.rank, 8))
     alpha = float(pick("alpha", args.alpha, 16.0))
     lr = float(pick("lr", args.lr, 1e-4))
+    lr_scheduler = str(pick("lr_scheduler", args.lr_scheduler, "constant"))
+    warmup_steps = int(pick("warmup_steps", args.warmup_steps, 0))
+    min_lr = float(pick("min_lr", args.min_lr, 1e-6))
+    weight_decay = float(pick("weight_decay", args.weight_decay, 0.0))
     max_steps = int(pick("max_steps", args.max_steps, 400))
     batch_size = int(pick("batch_size", args.batch_size, 1))
     grad_accum = int(pick("grad_accum", args.grad_accum, 4))
@@ -1155,6 +1317,10 @@ def main(argv: list[str] | None = None) -> int:
         rank=rank,
         alpha=alpha,
         lr=lr,
+        lr_scheduler=lr_scheduler,
+        warmup_steps=warmup_steps,
+        min_lr=min_lr,
+        weight_decay=weight_decay,
         max_steps=max_steps,
         grad_accum=grad_accum,
         num_noise_samples=num_noise_samples,

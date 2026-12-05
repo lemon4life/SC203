@@ -68,11 +68,19 @@ def main() -> int:
         help="Optional path to saved LoRA weights (.pt) to inject after base checkpoint loading",
     )
     parser.add_argument(
+        "--lora-scale",
+        type=float,
+        default=1.0,
+        help="Optional non-negative multiplier scaling injected LoRA delta weights (default: 1.0)",
+    )
+    parser.add_argument(
         "--per-image-seed",
         action="store_true",
         help="Sort input images deterministically and reset pl.seed_everything(seed) before each image",
     )
     args, inference_args = parser.parse_known_args()
+    if args.lora_scale < 0.0:
+        parser.error(f"--lora-scale must be non-negative, got {args.lora_scale}")
     if args.fp16 and args.precision == "fp32":
         parser.error("Use either --fp16 or --precision, not conflicting values")
     precision = "fp16" if args.fp16 else (args.precision or "fp32")
@@ -257,9 +265,12 @@ def main() -> int:
                 sys.path.insert(0, src_dir)
             from lora_text_loss import load_lora_state_dict
 
-            loaded_adapters = load_lora_state_dict(load_args[0], lora_path)
+            loaded_adapters = load_lora_state_dict(
+                load_args[0], lora_path, lora_scale=float(args.lora_scale)
+            )
             print(
-                f"DoSSR compatibility: loaded {len(loaded_adapters)} LoRA adapters from {lora_path}.",
+                f"DoSSR compatibility: loaded {len(loaded_adapters)} LoRA adapters from {lora_path} "
+                f"(lora_scale={float(args.lora_scale)}).",
                 flush=True,
             )
         report_cuda_memory("after strict state-dict load")

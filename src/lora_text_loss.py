@@ -178,8 +178,12 @@ def load_lora_state_dict(
     *,
     default_rank: int = 8,
     default_alpha: float = 16.0,
+    lora_scale: float = 1.0,
 ) -> list[str]:
     """Load saved LoRA weights into a base or already-injected model."""
+    scale_mult = float(lora_scale)
+    if scale_mult < 0.0:
+        raise ValueError(f"lora_scale must be non-negative, got {lora_scale}")
     payload = torch.load(path, map_location="cpu", weights_only=True)
     lora_state = payload["lora_state_dict"] if "lora_state_dict" in payload else payload
     meta = payload.get("meta", {}) if isinstance(payload, dict) else {}
@@ -213,7 +217,7 @@ def load_lora_state_dict(
             cur.lora_A.copy_(a_tensor.to(device=cur.lora_A.device, dtype=cur.lora_A.dtype))
             cur.lora_B.copy_(b_tensor.to(device=cur.lora_B.device, dtype=cur.lora_B.dtype))
             cur.alpha = alpha
-            cur.scaling = alpha / float(cur.rank)
+            cur.scaling = (alpha / float(cur.rank)) * scale_mult
         loaded.append(mod_name)
     return loaded
 

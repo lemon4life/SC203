@@ -97,6 +97,8 @@ def manifest_for(config: dict[str, Any]) -> dict[str, Any]:
         manifest["disable_vae_sdpa"] = True
     if config.get("lora_weights") is not None:
         manifest["lora_weights"] = str(Path(str(config["lora_weights"])).expanduser())
+        if float(config.get("lora_scale", 1.0)) != 1.0:
+            manifest["lora_scale"] = float(config["lora_scale"])
     if config.get("per_image_seed", False):
         manifest["per_image_seed"] = True
     return manifest
@@ -244,10 +246,13 @@ def build_command(
     if config.get("disable_vae_sdpa", False):
         command.insert(command.index("--"), "--disable-vae-sdpa")
     if config.get("lora_weights") is not None:
-        command[command.index("--") : command.index("--")] = [
+        lora_cmd = [
             "--lora-weights",
             str(Path(str(config["lora_weights"])).expanduser()),
         ]
+        if float(config.get("lora_scale", 1.0)) != 1.0:
+            lora_cmd.extend(["--lora-scale", str(float(config["lora_scale"]))])
+        command[command.index("--") : command.index("--")] = lora_cmd
     if config.get("per_image_seed", False):
         command.insert(command.index("--"), "--per-image-seed")
     if profile_memory:

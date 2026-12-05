@@ -67,6 +67,12 @@ def main() -> int:
         help="Force disable_sdpa=True across all seeds",
     )
     parser.add_argument(
+        "--lora-scale",
+        type=float,
+        default=None,
+        help="Optional non-negative LoRA scaling multiplier passed when lora_weights is configured",
+    )
+    parser.add_argument(
         "--expected-input-size",
         type=int,
         default=128,
@@ -163,6 +169,10 @@ def main() -> int:
                     seed_config["disable_sdpa"] = bool(study["disable_sdpa"])
                 if args.disable_sdpa:
                     seed_config["disable_sdpa"] = True
+                if "lora_scale" in study and study["lora_scale"] is not None:
+                    seed_config["lora_scale"] = float(study["lora_scale"])
+                if args.lora_scale is not None:
+                    seed_config["lora_scale"] = float(args.lora_scale)
                 temp_config = Path(temp_dir) / f"seed_{seed}.yaml"
                 temp_config.write_text(
                     yaml.safe_dump(seed_config, sort_keys=False), encoding="utf-8"
