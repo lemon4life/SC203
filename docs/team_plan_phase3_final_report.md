@@ -4,14 +4,15 @@
 **Scope:** Mentor Dr. Thuận's Dec 1, 2026 Finalization Directives (Text-Mask-Only Consistency, `t <= 499` Rec+Cons Gating, `LoRA 1` Baseline, CCSR/TADiSR Check, 2nd Training Seed, Final Eval on Held-Out `RealCE/val` & `RealSRVal_crop128`, Scene-Clustered 95% CIs, & Overleaf Final Report)  
 **Target Branch:** `feat/baseline-runner` (synced with `main`)  
 **Overleaf Sharing Milestone:** Draft skeleton + 3 table shells + pipeline diagram shared with Dr. Thuận right after Stage 0/1 (**Target: Day 2–3**)  
-**Status:** **STAGE 0–3 VERIFIED (Dec 3, 2026) — FINAL STAGE 4 POLISH ONLY**
+**Status:** **STAGE 0–4 VERIFIED (Dec 5, 2026) — FINAL SUBMISSION READY (EMAILS PENDING)**
 
-> **Live Execution Status (`2026-12-03`):**
-> - **DONE / VERIFIED (Stages 0–3):**
+> **Live Execution Status (`2026-12-05`):**
+> - **DONE / VERIFIED (Stages 0–4):**
 >   - `M1-1` (`cons_mask_only` + `sample_t_max` + FP32 checks), `M1-2` (`Gate A` in Notebook `05` `CELL 03`), `M1-3` (`Gate B` $\lambda=0.2$ & `2,000`-step mask-only in `CELL 04–05`; `68.25%` Solv-63 BoxErr beating `Base DoSSR 69.21%`), `M1-4` (`LoRA 1` `70.95%` + `seed=777` `st1200` `73.17%` in `CELL 06`).
->   - `M1-5`, `M2-2`, & `M3-4` (Held-out one-shot `RealCE/val` 300 pairs + `RealSRVal_crop128` 100 pairs + `2,000`-resample 95% scene-clustered CIs executed via [`notebooks/06_phase3_final_heldout_eval_colab.ipynb`](../notebooks/06_phase3_final_heldout_eval_colab.ipynb) & [`scripts/compute_paired_ci.py`](../scripts/compute_paired_ci.py)).
->   - `M4-1` / `M4-3` / `M4-4` & `M3-3`: [`docs/final_report.tex`](final_report.tex) and [`docs/final_presentation.tex`](final_presentation.tex) populated with verified held-out Table 1, category breakdowns, 95% CIs, and evidence-scoped conclusions. Fact sheets: [`docs/fact_sheet_phase3_val.md`](fact_sheet_phase3_val.md) & [`docs/fact_sheet_phase3_heldout.md`](fact_sheet_phase3_heldout.md).
-> - **REMAINING (Stage 4 Polish):** `M2-3` (same-image, same-seed held-out visual crop grids including `LoRA 1` & `Mask-Only`), `M3-4` (replace Phase-2 validation curve figures with Phase-3 curves & backfill validation `PSNR_Y` / Table 4 compute timings from `results_phase3/`), optional `M2-1` (time-boxed CCSR/TADiSR check), and final Overleaf team proofread.
+>   - `M1-5`, `M2-2`, & `M3-4`: Held-out one-shot `RealCE/val` 300 pairs + `RealSRVal_crop128` 100 pairs + `2,000`-resample 95% scene-clustered CIs executed via [`notebooks/06_phase3_final_heldout_eval_colab.ipynb`](../notebooks/06_phase3_final_heldout_eval_colab.ipynb) & [`scripts/compute_paired_ci.py`](../scripts/compute_paired_ci.py); Phase-3 validation curves ([`phase3_curve1_ocr_boxerr_cer.png`](figures/phase3_curve1_ocr_boxerr_cer.png), [`phase3_curve2_disag_lpips_pairpx.png`](figures/phase3_curve2_disag_lpips_pairpx.png)) plus all `results/phase3/phase3_val_whole_patch_means.csv` & `results/phase3/phase3_training_cost.csv` extracted & backfilled (`70b9e98`).
+>   - `M2-3` / `M2-4`: All 5 held-out same-image `seed=42` crop strips (`docs/figures/phase_3/01`–`05`) generated (`6b3fd12`) and wired into reports & slides.
+>   - `M4-1`–`M4-4` & `M3-3`: Springer LNCS final report ([`docs/final_report_lncs/main.tex`](final_report_lncs/main.tex) / [`main.pdf`](final_report_lncs/main.pdf)), companion [`docs/final_report.tex`](final_report.tex), and 19-slide 20-minute [`docs/final_presentation.tex`](final_presentation.tex) all complete with zero placeholder metrics/tables. Fact sheets: [`docs/fact_sheet_phase3_val.md`](fact_sheet_phase3_val.md) & [`docs/fact_sheet_phase3_heldout.md`](fact_sheet_phase3_heldout.md).
+> - **REMAINING:** Fill real student & mentor emails in [`docs/final_report_lncs/main.tex`](final_report_lncs/main.tex) lines 25–26 prior to final PDF export & submission.
 
 ---
 

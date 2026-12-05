@@ -150,3 +150,18 @@ These exact paths are locked in [`notebooks/06_phase3_final_heldout_eval_colab.i
 | `lora2` | Text-weighted `5x` rec (`t <= 499, s231`) | `OUT_BASE / 'phase3-lora2-t499-full2000-s231' / 'lora_weights_step_1600.pt'` | `st1600` peak: 70.48% Solv BoxErr |
 | `lora3_proposed_s231` | Mask-only cons (`lam=0.2, t <= 499, s231`) | `OUT_BASE / 'phase3-lora3-t499-maskonly-lam0p2-full2000-s231' / 'lora_weights_step_1600.pt'` | `st1600` peak: **68.25%** Solv BoxErr |
 | `lora3_proposed_s777` | Mask-only cons (`lam=0.2, t <= 499, s777`) | `OUT_BASE / 'phase3-lora3-maskonly-t499-lam0p2-st1600-s777' / 'lora_weights_step_1200.pt'` | `st1200` best for `s777`: 73.17% (pre-overshoot) |
+
+---
+
+## 8. Verified Phase-3 Training Compute, VRAM & Step-Time Audit (`NVIDIA L4`, `results/phase3/phase3_training_cost.csv`)
+
+| Run / Variant | Steps | `seed` | `lambda_cons` | Cons Active | Peak VRAM (Alloc / Res) | Mean / p95 `s/step` | Wall Time |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `lora2_t499_s231_st2000` | 2,000 | 231 | 0.0 | 0% | 8.0396 / 8.5176 GiB | 4.6795 / 4.7224 s | 2.60 hr |
+| `lora3_t499_w15_s231_st2000` | 2,000 | 231 | 0.2 | 100% | 8.0396 / 8.5371 GiB | 5.3817 / 5.4330 s | 2.99 hr |
+| `lora3_maskonly_lam0p1_p400` | 400 | 231 | 0.1 | 100% | 8.0396 / 8.5371 GiB | 5.4280 / 5.4617 s | 0.60 hr |
+| `lora3_maskonly_lam0p2_p400` | 400 | 231 | 0.2 | 100% | 8.0396 / 8.5371 GiB | 5.3981 / 5.4204 s | 0.60 hr |
+| `lora3_maskonly_lam0p5_p400` | 400 | 231 | 0.5 | 100% | 8.0396 / 8.5371 GiB | 5.4063 / 5.4601 s | 0.60 hr |
+| `lora1_t499_s231_st1600` | 1,600 | 231 | 0.0 | 0% | 8.0396 / 8.5176 GiB | 4.7175 / 4.7568 s | 2.10 hr |
+| `lora3_maskonly_s777_st1600` | 1,600 | 777 | 0.2 | 100% | 8.0396 / 8.5371 GiB | 5.3783 / 5.4090 s | 2.39 hr |
+| `lora3_maskonly_s231_st2000` | 2,000 | 231 | 0.2 | 100% | 8.0396 / 8.5371 GiB | 5.4089 / 5.4676 s | 3.00 hr |

@@ -192,7 +192,7 @@ Inference (Val \& Held-Out) & LR image only ($128^2$), prompt \texttt{""} & \tex
 \subsection{Methodological Details}
 
 \paragraph{Adopted DoSSR Forward Model and \texttt{trunc\_12} Schedule Audit.}
-In DoSSR~\cite{cui2024dossr}, let $x_0 = 0.18215\,E(\text{HR})$ be the scaled VAE HR latent, $\hat{x}_{\text{LR}} = 0.18215\,E_{\text{cond}}(\text{RealESRNet}(\text{LR}))$ be the preprocessed LR condition latent, $c$ the empty text embedding, and $\epsilon \sim \mathcal{N}(0,I)$ Gaussian noise. Using DoSSR's domain-shift interpolation weight $\eta_t$ and noise schedule $\bar{\alpha}_t$, \texttt{predict\_x0\_\allowbreak out\_mix} computes:
+In DoSSR~\cite{cui2024dossr}, let $x_0 = 0.18215\,E(\text{HR})$ be the scaled VAE HR latent, $\hat{x}_{\text{LR}} = 0.18215\,E_{\text{cond}}(\text{RealESRNet}\allowbreak(\text{LR}))$ be the preprocessed LR condition latent, $c$ the empty text embedding, and $\epsilon \sim \mathcal{N}(0,I)$ Gaussian noise. Using DoSSR's domain-shift interpolation weight $\eta_t$ and noise schedule $\bar{\alpha}_t$, \texttt{predict\_x0\_\allowbreak out\_mix} computes:
 \begin{align}
 x_{\text{rect}}(t) &= \eta_t\,\hat{x}_{\text{LR}} + (1 - \eta_t)\,x_0, \\
 x_t(\epsilon) &= \sqrt{\bar{\alpha}_t}\,x_{\text{rect}}(t) + \sqrt{1 - \bar{\alpha}_t}\,\epsilon, \\
@@ -291,7 +291,7 @@ Following calibrated OCR benchmarking with RapidOCR (\texttt{--rec-only --rotate
     \item \textbf{Box Error Rate ($\text{BoxErr} \downarrow$, primary):} Fraction of box-seed predictions whose normalized transcript $\hat{T}_k(b)$ fails exact match against ground truth $y_b$: $\frac{1}{NK}\sum_{b=1}^{N}\sum_{k=1}^{K}\mathbf{1}(\hat{T}_k(b) \ne y_b)$.
     \item \textbf{Mean CER ($\downarrow$):} Box-weighted normalized Levenshtein character edit distance $\frac{1}{NK}\sum_{b,k} \text{edit}(\hat{T}_k(b), y_b) / |y_b|$.
     \item \textbf{Cross-Seed OCR Disagreement ($\text{Disag} \downarrow$):} Over $\binom{10}{2}=45$ unordered seed pairs per box, $\frac{1}{N}\sum_{b=1}^{N}\frac{1}{45}\sum_{1\le i<j\le 10}\mathbf{1}(\hat{T}_i(b)\ne \hat{T}_j(b))$.
-    \item \textbf{Whole-Patch Fidelity and Spread:} Perceptual distance LPIPS ($\downarrow$, AlexNet~\cite{zhang2018lpips}), luminance $\text{PSNR}_Y$ ($\uparrow$, BT.601), $\text{SSIM}_Y$ ($\uparrow$~\cite{wang2004ssim}), and mean cross-seed pairwise pixel L1 spread \texttt{pair\_px} ($\downarrow$, $0\text{--}255$ scale) plus \texttt{pair\_lpips} ($\downarrow$).
+    \item \textbf{Whole-Patch Fidelity and Spread:} Perceptual distance LPIPS ($\downarrow$, AlexNet~\cite{zhang2018lpips}), luminance $\text{PSNR}_Y$ ($\uparrow$, BT.601), $\text{SSIM}_Y$ ($\uparrow$~\cite{wang2004ssim}), and mean cross-seed pairwise pixel L1 spread \texttt{pair\_px} ($\downarrow$, $0\text{--}255$ scale) plus \texttt{pair\_\allowbreak lpips} ($\downarrow$).
 \end{enumerate}
 
 \paragraph{Baselines, Fair Comparison, and Statistical Testing.}
@@ -382,7 +382,7 @@ $\Delta$ \texttt{LoRA 3 s231} $-$ \texttt{Base} & $+1.35$\%* & $+1.82$\%* & $+0.
 }
 \end{table}
 
-Within the controlled LoRA comparison, \texttt{LoRA~3 Proposed} (\texttt{s231}) achieves statistically significant improvements over \emph{both} \texttt{LoRA~2} and \texttt{LoRA~1} on held-out \texttt{RealCE/val} across every primary OCR and structural metric: All-754 BoxErr ($-0.48$~pp / $-0.64$~pp), Solv-258 BoxErr ($-1.28$~pp / $-1.74$~pp), Solv CER ($-0.0119$ / $-0.0160$), Solv Disag ($-3.69$~pp / $-2.98$~pp), $\text{PSNR}_Y$ ($+0.1724$ / $+0.1571$~dB), $\text{SSIM}_Y$, and \texttt{pair\_px} ($7.170$ vs.\ $8.563$ / $8.410$), with only a $+0.0070$ LPIPS cost versus \texttt{LoRA~2}. On \texttt{RealSRVal\_\allowbreak crop128}, \texttt{LoRA~3} cuts Solv-143 disagreement nearly in half relative to \texttt{Base DoSSR} ($17.22\%$ vs.\ $33.01\%$, CI $[-26.81,-5.69]$~pp) and recovers $+0.6091$~dB $\text{PSNR}_Y$ over \texttt{LoRA~2}. Table~\ref{tab:heldout_cats} shows that \texttt{LoRA~3} consistently leads all LoRA baselines across \texttt{numeric\_or\_date} and \texttt{latin\_only} slices on both held-out benchmarks, cutting \texttt{latin\_only} disagreement by $-2.56$~pp ($[-4.87, -0.13]$) and \texttt{border\_touching} disagreement by $-2.07$~pp ($[-3.82, -0.29]$) even relative to \texttt{Base DoSSR} on \texttt{RealCE/val}.
+Within the controlled LoRA comparison, \texttt{LoRA~3 Proposed} (\texttt{s231}) achieves statistically significant improvements over \emph{both} \texttt{LoRA~2} and \texttt{LoRA~1} on held-out \texttt{RealCE/val} across every primary OCR and structural metric: All-754 BoxErr ($-0.48$~pp / $-0.64$~pp), Solv-258 BoxErr ($-1.28$~pp / $-1.74$~pp), Solv CER ($-0.0119$ / $-0.0160$), Solv Disag ($-3.69$~pp / $-2.98$~pp), $\text{PSNR}_Y$ ($+0.1724$ / $+0.1571$~dB), $\text{SSIM}_Y$, and \texttt{pair\_px} ($7.170$ vs.\ $8.563$ / $8.410$), with only a $+0.0070$ LPIPS cost versus \texttt{LoRA~2}. On \texttt{RealSRVal\_\allowbreak crop128}, \texttt{LoRA~3} cuts Solv-143 disagreement nearly in half relative to \texttt{Base DoSSR} ($17.22\%$ vs.\ $33.01\%$, CI $[-26.81,-5.69]$~pp) and recovers $+0.6091$~dB $\text{PSNR}_Y$ over \texttt{LoRA~2}. Table~\ref{tab:heldout_cats} shows that \texttt{LoRA~3} consistently leads all LoRA baselines across \texttt{numeric\_or\_date} and \texttt{latin\_only} slices on both held-out benchmarks, cutting \texttt{latin\_only} disagreement by $-2.56$~pp ($[-4.87, -0.13]$) and \texttt{border\_\allowbreak touching} disagreement by $-2.07$~pp ($[-3.82, -0.29]$) even relative to \texttt{Base DoSSR} on \texttt{RealCE/val}.
 
 \begin{table}[t]
 \centering
@@ -425,11 +425,11 @@ Equally important is the honest comparison against unmodified \texttt{Base DoSSR
 \label{fig:heldout_crops}
 \end{figure}
 
-Table~\ref{tab:compute_cost} documents GPU memory and step-time profiling on L4. In Phase~2, adding the second no-grad forward pass kept peak VRAM identical at $8.04$~GiB allocated / $8.52$~GiB reserved ($+0.00$~GiB), while Phase-3 runs used the exact same two-pass architecture (\texttt{N/R} denotes per-step timings stored only in Drive \texttt{lora\_run\_manifest.json}).
+Table~\ref{tab:compute_cost} documents GPU memory and step-time profiling on NVIDIA L4 ($22.5$~GiB). Adding the second no-grad forward pass and mask-only consistency keeps peak allocated VRAM identical at $8.04$~GiB ($+0.00$~GiB vs.\ single-noise \texttt{LoRA~1/2}) across both Phase~2 and Phase~3, while $100\%$ active consistency adds only $+0.70\text{--}0.73$~s per $4$-minibatch optimizer step ($2.99\text{--}3.00$~hr vs.\ $2.60$~hr for $2{,}000$ steps).
 
 \begin{table}[t]
 \centering
-\caption{Training compute, peak VRAM, and step-time audit on NVIDIA L4 ($22.5$~GiB, \texttt{bs=1, ga=4}); \texttt{N/R} denotes identical-architecture Phase-3 logs archived in Drive \texttt{lora\_run\_manifest.json}.}
+\caption{Training compute, peak VRAM, and step-time audit on NVIDIA L4 ($22.5$~GiB, \texttt{bs=1, ga=4}) extracted from Phase-2/Phase-3 run logs.}
 \label{tab:compute_cost}
 \resizebox{\textwidth}{!}{
 \begin{tabular}{lccccc}
@@ -439,10 +439,11 @@ Run / Variant & Sampled $t$ & Peak VRAM (Alloc / Res) & Mean / p95 \texttt{s/ste
 Phase-2 LoRA~2 (\texttt{s231}, 2,000st) & $[0,999]$ & $8.04 / 8.52$~GiB & $4.7407 / 4.7931$~s & $2.63$~hr & $0\%$ cons.\ active \\
 Phase-2 LoRA~3 $1/5$ (\texttt{s231}, 2,000st) & $[0,999]$ ($49.35\% < 500$) & $8.04 / 8.52$~GiB ($+0.00$) & $5.1035 / 5.4305$~s & $2.84$~hr & Gated $\mathcal{L}_{\text{cons}}$ only \\
 \midrule
-Phase-3 LoRA~2 ($t\le 499$, 2,000st) & $[0,499]$ & N/R (Drive manifest) & N/R (Drive manifest) & N/R & Full budget on active $t$ \\
-Phase-3 LoRA~3 $1/5$ ($t\le 499$, 2,000st) & $[0,499]$ & N/R (Drive manifest) & N/R (Drive manifest) & N/R & Gate A comparison \\
-Phase-3 LoRA~3 Mask-Only ($t\le 499$) & $[0,499]$ & N/R (Drive manifest) & N/R (Drive manifest) & N/R & Proposed ($\lambda=0.2$) \\
-Phase-3 LoRA~1 ($t\le 499$, 1,600st) & $[0,499]$ & N/R (Drive manifest) & N/R (Drive manifest) & N/R & Unweighted baseline \\
+Phase-3 LoRA~2 ($t\le 499$, 2,000st) & $[0,499]$ & $8.04 / 8.52$~GiB & $4.6795 / 4.7224$~s & $2.60$~hr & $0\%$ cons.\ active \\
+Phase-3 LoRA~3 $1/5$ ($t\le 499$, 2,000st) & $[0,499]$ & $8.04 / 8.54$~GiB ($+0.00$) & $5.3817 / 5.4330$~s & $2.99$~hr & $100\%$ cons.\ active \\
+Phase-3 LoRA~3 Mask-Only (\texttt{s231}, 2,000st) & $[0,499]$ & $8.04 / 8.54$~GiB ($+0.00$) & $5.4089 / 5.4676$~s & $3.00$~hr & Proposed ($\lambda=0.2$) \\
+Phase-3 LoRA~3 Mask-Only (\texttt{s777}, 1,600st) & $[0,499]$ & $8.04 / 8.54$~GiB ($+0.00$) & $5.3783 / 5.4090$~s & $2.39$~hr & 2nd training seed \\
+Phase-3 LoRA~1 ($t\le 499$, 1,600st) & $[0,499]$ & $8.04 / 8.52$~GiB & $4.7175 / 4.7568$~s & $2.10$~hr & Unweighted baseline \\
 \bottomrule
 \end{tabular}
 }

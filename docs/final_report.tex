@@ -223,7 +223,7 @@ Table~\ref{tab:compute_cost} tracks GPU hardware, peak VRAM, mean/p95 step time,
 \begin{table}[!htbp]
 \centering
 \small
-\caption{Compute, VRAM, and step-time audit across Phase-2 and Phase-3 training runs (\texttt{grad\_accum=4}, \texttt{batch\_size=1}); \texttt{N/R} denotes per-step timings archived in Drive \texttt{lora\_run\_manifest.json} rather than notebook stdout.}
+\caption{Compute, VRAM, and step-time audit across Phase-2 and Phase-3 training runs on NVIDIA L4 (\texttt{grad\_accum=4}, \texttt{batch\_size=1}).}
 \label{tab:compute_cost}
 \resizebox{\textwidth}{!}{
 \begin{tabular}{lcccccc}
@@ -233,10 +233,11 @@ Run / Variant & GPU & Sampled $t$ & Peak VRAM (Alloc / Res) & Mean / p95 \texttt
 Phase-2 LoRA~2 (\texttt{s231}, 2,000st) & L4 & $[0,999]$ (502.16) & 8.04 / 8.52 GiB & 4.7407 / 4.7931 s & 2.63 hr & $0\%$ cons.\ active \\
 Phase-2 LoRA~3 $1/5$ (\texttt{s231}, 2,000st) & L4 & $[0,999]$ ($49.35\% < 500$) & 8.04 / 8.52 GiB ($+0.00$) & 5.1035 / 5.4305 s & 2.84 hr & Gated $\mathcal{L}_{\text{cons}}$ only \\
 \midrule
-Phase-3 LoRA~2 ($t \le 499$, 2,000st) & L4 & $[0,499]$ & N/R & N/R & N/R & Full budget on active $t$ \\
-Phase-3 LoRA~3 $1/5$ ($t \le 499$, 2,000st) & L4 & $[0,499]$ & N/R & N/R & N/R & Gate A comparison \\
-Phase-3 LoRA~3 Mask-Only ($t \le 499$, 2,000st) & L4 & $[0,499]$ & N/R & N/R & N/R & Proposed ($\lambda=0.2$) \\
-Phase-3 LoRA~1 ($t \le 499$, 1,600st) & L4 & $[0,499]$ & N/R & N/R & N/R & Unweighted baseline \\
+Phase-3 LoRA~2 ($t \le 499$, 2,000st) & L4 & $[0,499]$ & 8.04 / 8.52 GiB & 4.6795 / 4.7224 s & 2.60 hr & $0\%$ cons.\ active \\
+Phase-3 LoRA~3 $1/5$ ($t \le 499$, 2,000st) & L4 & $[0,499]$ & 8.04 / 8.54 GiB ($+0.00$) & 5.3817 / 5.4330 s & 2.99 hr & $100\%$ cons.\ active \\
+Phase-3 LoRA~3 Mask-Only (\texttt{s231}, 2,000st) & L4 & $[0,499]$ & 8.04 / 8.54 GiB ($+0.00$) & 5.4089 / 5.4676 s & 3.00 hr & Proposed ($\lambda=0.2$) \\
+Phase-3 LoRA~3 Mask-Only (\texttt{s777}, 1,600st) & L4 & $[0,499]$ & 8.04 / 8.54 GiB ($+0.00$) & 5.3783 / 5.4090 s & 2.39 hr & 2nd training seed \\
+Phase-3 LoRA~1 ($t \le 499$, 1,600st) & L4 & $[0,499]$ & 8.04 / 8.52 GiB & 4.7175 / 4.7568 s & 2.10 hr & Unweighted baseline \\
 \bottomrule
 \end{tabular}
 }
