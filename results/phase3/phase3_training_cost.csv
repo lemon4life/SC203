@@ -1,0 +1,9 @@
+label,source,max_steps,seed,lambda_cons,cons_active_ratio,peak_vram_allocated_gib,peak_vram_reserved_gib,mean_step_time_sec,p95_step_time_sec,train_wall_hr
+lora2_t499_s231_st2000,phase3_gateA_t499_w15_s231.json,2000,231,0.0,0.0,8.0396,8.5176,4.6795,4.7224,2.6
+lora3_t499_w15_s231_st2000,phase3_gateA_t499_w15_s231.json,2000,231,0.2,1.0,8.0396,8.5371,5.3817,5.433,2.99
+lora3_maskonly_lam0p1_p400,phase3_gateB_maskonly_lambda_sweep.json,400,231,0.1,1.0,8.0396,8.5371,5.428,5.4617,0.6
+lora3_maskonly_lam0p2_p400,phase3_gateB_maskonly_lambda_sweep.json,400,231,0.2,1.0,8.0396,8.5371,5.3981,5.4204,0.6
+lora3_maskonly_lam0p5_p400,phase3_gateB_maskonly_lambda_sweep.json,400,231,0.5,1.0,8.0396,8.5371,5.4063,5.4601,0.6
+lora1_t499_s231_st1600,phase3_lora1_and_s777.json,1600,231,0.0,0.0,8.0396,8.5176,4.7175,4.7568,2.1
+lora3_maskonly_s777_st1600,phase3_lora1_and_s777.json,1600,777,0.2,1.0,8.0396,8.5371,5.3783,5.409,2.39
+lora3_maskonly_s231_st2000,phase3_maskonly_2000step_s231.json,2000,231,0.2,1.0,8.0396,8.5371,5.4089,5.4676,3.0
