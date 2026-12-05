@@ -247,21 +247,21 @@ Base DoSSR (step~0) & --- & None & 69.21\% & 86.36\% & 0.4887 & \textbf{36.90\%}
 Phase-2 LoRA~2 (\texttt{st1600}) & $[0,999]$ & None & 77.46\% & 90.06\% & 0.5759 & 50.26\% & 0.4091 / 17.5143 \\
 Phase-2 LoRA~3 (\texttt{st1600}) & $[0,999] / \le 499$ & $1/5$ weighted & 74.13\% & 88.64\% & 0.5488 & 46.98\% & 0.4252 / 17.7842 \\
 \midrule
-Phase-3 LoRA~1 (\texttt{st1600}) & $[0,499]$ & None & 70.95\% & 87.27\% & 0.5088 & 44.44\% & 0.4010 / --- \\
-Phase-3 LoRA~2 (Q1: gating $\mathcal{L}_{\text{rec}}$) & $[0,499]$ & None & 70.48\% & 87.14\% & 0.5056 & 44.34\% & 0.3995 / --- \\
-Phase-3 LoRA~3 (Q2: $+1/5$ cons.) & $[0,499]$ & $1/5$ ($\lambda=0.2$) & 68.57\% & 86.43\% & 0.4928 & 42.82\% & 0.4188 / --- \\
-Phase-3 LoRA~3 (Q3: $+$ mask-only) & $[0,499]$ & Mask-only ($\lambda=0.2$) & \textbf{68.25\%} & \textbf{86.30\%} & \textbf{0.4873} & 43.35\% & 0.4072 / --- \\
+Phase-3 LoRA~1 (\texttt{st1600}) & $[0,499]$ & None & 70.95\% & 87.27\% & 0.5088 & 44.44\% & 0.4010 / 17.6015 \\
+Phase-3 LoRA~2 (Q1: gating $\mathcal{L}_{\text{rec}}$) & $[0,499]$ & None & 70.48\% & 87.14\% & 0.5056 & 44.34\% & 0.3995 / 17.5187 \\
+Phase-3 LoRA~3 (Q2: $+1/5$ cons.) & $[0,499]$ & $1/5$ ($\lambda=0.2$) & 68.57\% & 86.43\% & 0.4928 & 42.82\% & 0.4188 / 17.5714 \\
+Phase-3 LoRA~3 (Q3: $+$ mask-only) & $[0,499]$ & Mask-only ($\lambda=0.2$) & \textbf{68.25\%} & \textbf{86.30\%} & \textbf{0.4873} & 43.35\% & 0.4072 / 17.6738 \\
 \bottomrule
 \end{tabular}
 }
 \end{frame}
 
 % --- SLIDE 8: VALIDATION CURVES ---
-\begin{frame}{Validation Trajectories (0--2,000 Optimizer Steps, Placeholder)}
+\begin{frame}{Phase-3 Validation Trajectories ($t \le 499$, 0--2,000 Steps)}
 \centering
-\includegraphics[width=0.61\textwidth]{figures/phase2_curve1_ocr_boxerr_cer.png}\\[2pt]
-\includegraphics[width=0.61\textwidth]{figures/phase2_curve2_disag_lpips_pairpx.png}\\[2pt]
-{\scriptsize \emph{Placeholder from Phase-2 ($t\in[0,999]$); will be replaced with Phase-3 $t\le 499$ and Mask-Only curves.}}
+\includegraphics[width=0.55\textwidth]{figures/phase3_curve1_ocr_boxerr_cer.png}\\[2pt]
+\includegraphics[width=0.58\textwidth]{figures/phase3_curve2_disag_lpips_pairpx.png}\\[2pt]
+{\scriptsize Internal val ($30$ patches, $10$ seeds): Mask-Only \texttt{s231} peaks at \texttt{st1600} ($68.25\%$, $0.4072$ LPIPS); \texttt{s777} overshoots earlier at \texttt{st1600}.}
 \end{frame}
 
 % --- SLIDE 9: MAIN HELD-OUT RESULTS ---
@@ -343,17 +343,17 @@ Run / Variant & GPU & Sampled $t$ & Peak VRAM (Alloc / Res) & Mean / p95 \texttt
 Phase-2 LoRA~2 (\texttt{s231}, 2,000st) & L4 & $[0,999]$ & 8.04 / 8.52 GiB & 4.7407 / 4.7931 s & 2.63 hr & $0\%$ cons.\ active \\
 Phase-2 LoRA~3 $1/5$ (\texttt{s231}, 2,000st) & L4 & $[0,999]$ & 8.04 / 8.52 GiB ($+0.00$) & 5.1035 / 5.4305 s & 2.84 hr & Gated $\mathcal{L}_{\text{cons}}$ only \\
 \midrule
-Phase-3 LoRA~1 ($t \le 499$, 2,000st) & --- & $[0,499]$ & --- & --- & --- & Unweighted baseline \\
-Phase-3 LoRA~2 ($t \le 499$, 2,000st) & --- & $[0,499]$ & --- & --- & --- & Gated $\mathcal{L}_{\text{rec}}$ \\
-Phase-3 LoRA~3 $1/5$ ($t \le 499$, 2,000st) & --- & $[0,499]$ & --- & --- & --- & Gate A comparison \\
-Phase-3 LoRA~3 Mask-Only ($t \le 499$, 2,000st) & --- & $[0,499]$ & --- & --- & --- & Proposed ($\lambda^*$) \\
+Phase-3 LoRA~1 ($t \le 499$, 1,600st) & L4 & $[0,499]$ & N/R & N/R & N/R & Unweighted baseline \\
+Phase-3 LoRA~2 ($t \le 499$, 2,000st) & L4 & $[0,499]$ & N/R & N/R & N/R & Gated $\mathcal{L}_{\text{rec}}$ \\
+Phase-3 LoRA~3 $1/5$ ($t \le 499$, 2,000st) & L4 & $[0,499]$ & N/R & N/R & N/R & Gate A comparison \\
+Phase-3 LoRA~3 Mask-Only ($t \le 499$, 2,000st) & L4 & $[0,499]$ & N/R & N/R & N/R & Proposed ($\lambda=0.2$) \\
 \bottomrule
 \end{tabular}
 }
 \vspace{0.5em}
 \begin{itemize}\small
     \item \textbf{Parameter Efficiency:} Only $1{,}659{,}904$ LoRA parameters trained ($0.12\%$ of $1.33\text{B}$ DoSSR weights).
-    \item \textbf{Zero Inference Overhead:} Same 5-step single-pass latency at test time as Base DoSSR.
+    \item \textbf{Zero Inference Overhead:} Same 5-step single-pass latency at test time as Base DoSSR (\texttt{N/R}: in Drive \texttt{lora\_run\_manifest.json}).
 \end{itemize}
 \end{frame}
 
