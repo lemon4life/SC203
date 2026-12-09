@@ -14,11 +14,16 @@ outputs/
 
 # LaTeX build artifacts
 *.aux
+*.bbl
+*.blg
 *.fdb_latexmk
 *.fls
-*.synctex.gz
+*.nav
 *.out
+*.snm
+*.synctex.gz
 *.toc
+*.vrb
 *.log
 
 
@@ -243,3 +248,27 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 *.pt
+
+# Internal / local-only files (kept locally, hidden from public repo)
+context.md
+SC203___Report_Template/
+docs/plans/
+docs/team_plan_phase2_lora_sweep_2000step.md
+docs/team_plan_phase3_final_report.md
+docs/after_01_dossr_baseline_discovery.md
+docs/after_03_lora_pilot_discovery.md
+docs/M3_3_pilot_reconly_and_crops_notes.md
+docs/m2_phase2_category_and_wtl_tables.md
+docs/m2_phase2_qualitative_audit.md
+docs/m3_phase2_math_timestep_curves.md
+docs/lora_pilot_evaluation_report.md
+docs/lora_phase2_mentor_report.md
+docs/A4_sota_limitations.tex
+docs/A5_baseline.tex
+docs/project_update.tex
+docs/project_update.pdf
+docs/final_report.tex
+.vscode/
+.idea/
+.claude/
+.cursor/
