@@ -59,7 +59,13 @@ def detect_ccsr_script(ccsr_root: Path, ccsr_script: Path | None) -> Path:
     )
 
 
-def inspect_supported_flags(python_exe: str, script_path: Path) -> set[str]:
+def inspect_supported_flags(
+    python_exe: str,
+    script_path: Path,
+    *,
+    cwd: Path | None = None,
+    env: dict[str, str] | None = None,
+) -> set[str]:
     """Query `--help` and read script text to detect supported CLI flags safely."""
     flags: set[str] = set()
     try:
@@ -69,6 +75,8 @@ def inspect_supported_flags(python_exe: str, script_path: Path) -> set[str]:
             text=True,
             timeout=30,
             check=False,
+            cwd=cwd,
+            env=env,
         )
         text = proc.stdout + "\n" + proc.stderr
         for token in text.split():
@@ -230,7 +238,18 @@ def run_ccsr_baseline(
     )
     out_root.mkdir(parents=True, exist_ok=True)
 
-    supported_flags = inspect_supported_flags(python_exe, script_path)
+    env = os.environ.copy()
+    env["TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD"] = "1"
+    ccsr_root_resolved = str(ccsr_root.expanduser().resolve())
+    existing_pp = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = f"{ccsr_root_resolved}:{existing_pp}" if existing_pp else ccsr_root_resolved
+
+    supported_flags = inspect_supported_flags(
+        python_exe,
+        script_path,
+        cwd=Path(ccsr_root_resolved),
+        env=env,
+    )
 
     with tempfile.TemporaryDirectory(prefix="sc203-ccsr-in-") as tmpdir:
         if strict_smoke:
@@ -253,12 +272,6 @@ def run_ccsr_baseline(
             "torch.cuda.manual_seed_all(seed) if torch.cuda.is_available() else None; "
             "runpy.run_path(script, run_name='__main__')"
         )
-
-        env = os.environ.copy()
-        env["TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD"] = "1"
-        ccsr_root_resolved = str(ccsr_root.expanduser().resolve())
-        existing_pp = env.get("PYTHONPATH", "")
-        env["PYTHONPATH"] = f"{ccsr_root_resolved}:{existing_pp}" if existing_pp else ccsr_root_resolved
 
         for seed in active_seeds:
             seed_dir = out_root / f"seed_{seed}"
@@ -429,6 +442,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ccsr-root", type=Path, default=Path("/content/external_CCSR"))
     parser.add_argument("--ccsr-script", type=Path, default=None)
+    parser.add_argument("--python-exe", type=str, default=sys.executable)
     parser.add_argument("--pretrained-model-path", type=Path, default=None)
     parser.add_argument("--controlnet-model-path", type=Path, default=None)
     parser.add_argument("--vae-model-path", type=Path, default=None)
@@ -492,6 +506,7 @@ def main(argv: list[str] | None = None) -> int:
         expected_output_size=args.expected_output_size,
         strict_smoke=args.strict_smoke,
         skip_existing=args.skip_existing,
+        python_exe=args.python_exe,
     )
     print(json.dumps(summary, indent=2))
     return 0
