@@ -144,6 +144,12 @@ def build_ccsr_arg_list(
     add_if("--guidance_scale", guidance_scale)
     add_if("--upscale", upscale, ("--sr_scale",))
     add_if("--process_size", process_size)
+    if "--start_steps" in supported_flags:
+        args.extend(["--start_steps", "999"])
+    if "--sample_times" in supported_flags:
+        args.extend(["--sample_times", "1"])
+    if baseline_name == "ccsr-v2" and "--use_vae_encode_condition" in supported_flags:
+        args.append("--use_vae_encode_condition")
     if "--seed" in supported_flags:
         args.extend(["--seed", str(int(seed))])
     return args
