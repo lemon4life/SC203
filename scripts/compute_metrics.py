@@ -80,19 +80,30 @@ def discover_seed_dirs(output_root: Path, requested_seeds: list[int] | None) -> 
 
 
 def collect_predicted_images(seed_dir: Path) -> dict[str, Path]:
+    candidate_pngs = [
+        png_path
+        for png_path in sorted(seed_dir.glob("*.png"))
+        if not png_path.name.endswith("_compare.png")
+    ]
+    if not candidate_pngs:
+        raise FileNotFoundError(
+            f"No predicted '<stem>_0.png' or '<stem>.png' images found in {seed_dir}"
+        )
+
+    use_pred_suffix = all(
+        png_path.stem.endswith(PRED_SUFFIX) and len(png_path.stem) > len(PRED_SUFFIX)
+        for png_path in candidate_pngs
+    )
     pred_map: dict[str, Path] = {}
-    for png_path in sorted(seed_dir.glob("*.png")):
-        if png_path.name.endswith("_compare.png"):
-            continue
+    for png_path in candidate_pngs:
         stem = png_path.stem
-        if not stem.endswith(PRED_SUFFIX):
-            continue
-        base_stem = stem[: -len(PRED_SUFFIX)]
-        if not base_stem:
-            continue
-        pred_map[base_stem] = png_path
+        base_stem = stem[: -len(PRED_SUFFIX)] if use_pred_suffix else stem
+        if base_stem:
+            pred_map[base_stem] = png_path
     if not pred_map:
-        raise FileNotFoundError(f"No predicted '<stem>_0.png' images found in {seed_dir}")
+        raise FileNotFoundError(
+            f"No predicted '<stem>_0.png' or '<stem>.png' images found in {seed_dir}"
+        )
     return pred_map
 
 
