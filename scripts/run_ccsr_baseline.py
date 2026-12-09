@@ -247,7 +247,7 @@ def run_ccsr_baseline(
         seed_summaries: list[dict[str, Any]] = []
         wrapper_code = (
             "import random, runpy, sys, numpy as np, torch; "
-            "exec('try:\\n import huggingface_hub\\n if not hasattr(huggingface_hub, \"cached_download\"): huggingface_hub.cached_download = huggingface_hub.hf_hub_download\\nexcept Exception:\\n pass'); "
+            "exec('try:\\n import huggingface_hub\\n if not hasattr(huggingface_hub, \"cached_download\"): huggingface_hub.cached_download = huggingface_hub.hf_hub_download\\nexcept Exception:\\n pass\\ntry:\\n import diffusers.loaders as _dl\\n if not hasattr(_dl, \"FromOriginalControlnetMixin\") and hasattr(_dl, \"FromOriginalModelMixin\"): _dl.FromOriginalControlnetMixin = _dl.FromOriginalModelMixin\\nexcept Exception:\\n pass'); "
             "seed = int(sys.argv[1]); script = sys.argv[2]; sys.argv = [script] + sys.argv[3:]; "
             "random.seed(seed); np.random.seed(seed); torch.manual_seed(seed); "
             "torch.cuda.manual_seed_all(seed) if torch.cuda.is_available() else None; "
