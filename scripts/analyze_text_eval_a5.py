@@ -306,8 +306,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--results-dir",
         type=Path,
-        default=Path("results"),
-        help="Directory containing text_eval_*.csv files (default: results).",
+        default=Path("results/phase1_baseline"),
+        help="Directory containing text_eval_*.csv files (default: results/phase1_baseline).",
     )
     parser.add_argument(
         "--bootstrap-resamples",
@@ -324,13 +324,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--out-csv",
         type=Path,
-        default=Path("results/text_eval_a5_cohort_breakdown.csv"),
+        default=Path("results/phase1_baseline/text_eval_a5_cohort_breakdown.csv"),
         help="Output CSV path for cohort breakdown.",
     )
     parser.add_argument(
         "--out-json",
         type=Path,
-        default=Path("results/text_eval_a5_summary.json"),
+        default=Path("results/phase1_baseline/text_eval_a5_summary.json"),
         help="Output JSON path for full structured summary.",
     )
     return parser.parse_args(argv)

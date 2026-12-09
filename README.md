@@ -12,7 +12,7 @@ Using frozen 5-step **DoSSR** on the exact same blurry 128×128 input image, two
 
 | Blurry Input (128×128) | Base DoSSR (Run 1 / Seed 46) | Base DoSSR (Run 2 / Seed 48) | Ground Truth (512×512) |
 | :---: | :---: | :---: | :---: |
-| ![Input LR eduroam](docs/final_report_lncs/Figures/fig1_lr_eduroam.png) | ![Base DoSSR seed 46](docs/final_report_lncs/Figures/fig1_seed46_eduroam.png) | ![Base DoSSR seed 48](docs/final_report_lncs/Figures/fig1_seed48_eduroam.png) | ![Ground Truth HR eduroam](docs/final_report_lncs/Figures/fig1_hr_eduroam.png) |
+| ![Input LR eduroam](docs/paper/Figures/fig1_lr_eduroam.png) | ![Base DoSSR seed 46](docs/paper/Figures/fig1_seed46_eduroam.png) | ![Base DoSSR seed 48](docs/paper/Figures/fig1_seed48_eduroam.png) | ![Ground Truth HR eduroam](docs/paper/Figures/fig1_hr_eduroam.png) |
 | Input | OCR reads: **`adaromd`** | OCR reads: **`odoroem`** | Target: **`eduroam`** |
 
 ---
@@ -56,10 +56,10 @@ Every model was tested across **10 random seeds (`42..51`)** on two held-out ben
 
 Left to right in each strip: **Ground Truth (HR)** | **Bicubic 4×** | **Base DoSSR** | **LoRA 1** | **LoRA 2** | **LoRA 3 (Ours)**
 
-![Held-out word sugar comparison](docs/final_report_lncs/Figures/01_heldout_win_sugar.png)
+![Held-out word sugar comparison](docs/paper/Figures/01_heldout_win_sugar.png)
 *`sugar` (`renew_68`): `LoRA 3` recovers `"sugar"` cleanly while `LoRA 1/2` drift to `"sugen"` / `"sugan"`.*
 
-![Held-out word Tools comparison](docs/final_report_lncs/Figures/02_heldout_win_tools.png)
+![Held-out word Tools comparison](docs/paper/Figures/02_heldout_win_tools.png)
 *`Tools` (`renew_96`): `LoRA 3` preserves `"Tools"` while `LoRA 1/2` misspell it as `"Teals"` / `"Teols"`.*
 
 ---
@@ -107,16 +107,21 @@ pip install -r requirements.txt
 - `configs/` — YAML experiment configs and fixed evaluation seeds (`configs/seeds_10.yaml`)
 - `notebooks/` — Step-by-step Colab notebooks (`01`–`08`)
 - `data/` — Tracked bounding-box CSVs and leak-free `Real-CE` split manifest (`data/realce_splits_manifest.json`)
-- `results/` — Tracked metric summaries, CSVs, and bootstrap outputs
-- `docs/` — Fact sheets, final Springer LNCS paper, and presentation slides
+- `results/` — Tracked metric CSVs and summaries organized by phase (`phase1_baseline/`, `phase1_pilot/`, `phase2/`, `phase3/`)
+- `docs/` — Cleanly grouped documentation:
+  - `docs/paper/` — Springer LNCS paper (`main.tex`, `main.pdf`, figures & bibliography)
+  - `docs/slides/` — 20-minute Beamer presentation (`final_presentation.tex`, `final_presentation.pdf`)
+  - `docs/fact_sheets/` — Verified experimental data sheets (`Phase 1–4`)
+  - `docs/guides/` — Environment setup, related work notes, & blind user-study plan
+  - `docs/figures/` — Validation trajectory curve PNGs
 
 ---
 
 ## Report, Slides & Team
 
-- **Final Paper (Springer LNCS, 19 pages):** [`docs/final_report_lncs/main.tex`](docs/final_report_lncs/main.tex) · [`docs/final_report_lncs/main.pdf`](docs/final_report_lncs/main.pdf)
-- **Final Presentation (20 slides):** [`docs/final_presentation.tex`](docs/final_presentation.tex) · [`docs/final_presentation.pdf`](docs/final_presentation.pdf)
-- **Blind User Study Plan:** [`docs/team_plan_blind_user_study.md`](docs/team_plan_blind_user_study.md)
+- **Final Paper (Springer LNCS, 19 pages):** [`docs/paper/main.tex`](docs/paper/main.tex) · [`docs/paper/main.pdf`](docs/paper/main.pdf)
+- **Final Presentation (20 slides):** [`docs/slides/final_presentation.tex`](docs/slides/final_presentation.tex) · [`docs/slides/final_presentation.pdf`](docs/slides/final_presentation.pdf)
+- **Blind User Study Plan:** [`docs/guides/team_plan_blind_user_study.md`](docs/guides/team_plan_blind_user_study.md)
 
 **Team 1 (`LEMMEPASS`) — SC203 Scientific Methods (Class 25A02), University of Science, VNU-HCM**
 - **Hoàng Nguyên Anh** (`25125002`) — Pipeline, GPU runs & LoRA infrastructure

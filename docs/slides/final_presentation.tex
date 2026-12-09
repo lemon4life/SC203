@@ -367,8 +367,8 @@ LoRA~3 (Q3: $+$ mask-only) & $[0,499]$ & Mask-only ($\lambda=0.2$) & \textbf{68.
 % --- SLIDE 11: VALIDATION CURVES ---
 \begin{frame}{Phase-3 Validation Trajectories ($t \le 499$, 0--2,000 Steps)}
 \centering
-\includegraphics[width=0.41\textwidth]{final_report_lncs/Figures/phase3_curve1_ocr_boxerr_cer.pdf}\\[2pt]
-\includegraphics[width=0.41\textwidth]{final_report_lncs/Figures/phase3_curve2_disag_lpips.pdf}\\[2pt]
+\includegraphics[width=0.41\textwidth]{../paper/Figures/phase3_curve1_ocr_boxerr_cer.pdf}\\[2pt]
+\includegraphics[width=0.41\textwidth]{../paper/Figures/phase3_curve2_disag_lpips.pdf}\\[2pt]
 {\scriptsize Internal val ($30$ patches, $10$ seeds): Mask-Only \texttt{s231} peaks at \texttt{st1600} ($68.25\%$ BoxErr, $0.4873$ CER, $0.4072$ LPIPS); dashed \texttt{s777} shows earlier overshoot at \texttt{st1600}.}
 \end{frame}
 
@@ -488,11 +488,11 @@ LoRA~3 (\texttt{s777}) & 77.26\% / 0.6532 & 75.02\% / 0.5373 & 66.30\% / 0.4202 
 \begin{tabular}{@{}*{6}{>{\centering\arraybackslash}p{\dimexpr 0.92\textwidth/6\relax}}@{}}
 HR & Bicubic $\times 4$ & Base DoSSR & LoRA~1 & LoRA~2 & LoRA~3 (Ours)
 \end{tabular}}\\[2pt]
-\includegraphics[width=0.92\textwidth]{final_report_lncs/Figures/01_heldout_win_sugar.png}\\
+\includegraphics[width=0.92\textwidth]{../paper/Figures/01_heldout_win_sugar.png}\\
 {\scriptsize (a) Latin word (\texttt{sugar}, \texttt{renew\_68} box~4): \texttt{LoRA 3} recovers ``\texttt{sugar}'' ($\text{CER}=0.00$) vs.\ \texttt{LoRA 1/2} (``\texttt{sugen}''/``\texttt{sugan}'')}\\[6pt]
-\includegraphics[width=0.92\textwidth]{final_report_lncs/Figures/02_heldout_win_tools.png}\\
+\includegraphics[width=0.92\textwidth]{../paper/Figures/02_heldout_win_tools.png}\\
 {\scriptsize (b) Double-vowel (\texttt{Tools}, \texttt{renew\_96} box~3): \texttt{LoRA 3} restores ``\texttt{Tools}'' ($\text{CER}=0.00$) vs.\ \texttt{LoRA 1/2} (``\texttt{Teals}''/``\texttt{Teols}'')}\\[6pt]
-\includegraphics[width=0.92\textwidth]{final_report_lncs/Figures/03_heldout_win_date_2021129.png}\\
+\includegraphics[width=0.92\textwidth]{../paper/Figures/03_heldout_win_date_2021129.png}\\
 {\scriptsize (c) Numeric date (\texttt{2021-12-9}, \texttt{renew\_59} box~3): \texttt{LoRA 3} preserves digits/hyphens (``\texttt{2021-17-9}'', $\text{CER}=0.11$) vs.\ \texttt{LoRA 2} (``\texttt{2921-11.9}'')}
 \end{frame}
 
@@ -503,9 +503,9 @@ HR & Bicubic $\times 4$ & Base DoSSR & LoRA~1 & LoRA~2 & LoRA~3 (Ours)
 \begin{tabular}{@{}*{6}{>{\centering\arraybackslash}p{\dimexpr 0.92\textwidth/6\relax}}@{}}
 HR & Bicubic $\times 4$ & Base DoSSR & LoRA~1 & LoRA~2 & LoRA~3 (Ours)
 \end{tabular}}\\[2pt]
-\includegraphics[width=0.92\textwidth]{final_report_lncs/Figures/04_heldout_fail_percent_22.png}\\
+\includegraphics[width=0.92\textwidth]{../paper/Figures/04_heldout_fail_percent_22.png}\\
 {\scriptsize (d) Thin symbol (\texttt{22\%}, \texttt{renew\_3} box~8): \texttt{Base DoSSR} preserves ``\texttt{22\%}'' ($\text{CER}=0.00$), whereas all LoRAs distort \texttt{\%} to digits (``\texttt{2338}'')}\\[7pt]
-\includegraphics[width=0.92\textwidth]{final_report_lncs/Figures/05_heldout_fail_pafc_mall.png}\\
+\includegraphics[width=0.92\textwidth]{../paper/Figures/05_heldout_fail_pafc_mall.png}\\
 {\scriptsize (e) Fine-tuning drift (\texttt{PAFC MALL}, \texttt{renew\_7} box~4): \texttt{Base DoSSR} reads ``\texttt{PAPE MALL}'', while LoRAs drift to ``\texttt{SU'E MRV.}''}\\[7pt]
 \begin{block}{Visual Diagnostic Takeaway}
 \scriptsize

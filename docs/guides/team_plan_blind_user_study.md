@@ -25,13 +25,13 @@
      - `3` boxes from `RealSRVal`: `CCSR-v2` vs. `LoRA 3 (s231, gamma=1.00)` (tests the `-16.92 pp*` OCR disagreement drop with human eyes)
      - Choices: `Row A` | `About the same (Tie)` | `Row B`.
 2. **Non-Cherry-Picked Stratified Sampling (`--seed 42`):**
-   Boxes are sampled deterministically across distinct scenes and text categories (`latin_only`, `numeric_or_date`, `border_touching`, plus HR-OCR-missed boxes where available) by [`scripts/build_blind_user_study.py`](../scripts/build_blind_user_study.py).
+   Boxes are sampled deterministically across distinct scenes and text categories (`latin_only`, `numeric_or_date`, `border_touching`, plus HR-OCR-missed boxes where available) by [`scripts/build_blind_user_study.py`](../../scripts/build_blind_user_study.py).
 3. **Strict Double-Blinding:**
    - `A`/`B` order is randomized per item (`seed=42`) and stored solely in `results/user_study/blind_key.csv`.
    - Cards (`q01.png`..`q16.png`) contain zero model names or ground-truth transcripts.
 4. **Target Sample & Statistical Reporting:**
    - Collect **`N = 25–40` external respondents** (classmates/friends outside the 4-person team = `400–640` total paired judgments).
-   - Report **Win / Tie / Loss %**, **Non-Tie Win %**, **respondent-clustered 95% bootstrap CI (`2,000` resamples)**, **two-sided binomial sign-test $p$-value**, **mean majority agreement %**, and **Fleiss' $\kappa$** via [`scripts/analyze_blind_user_study.py`](../scripts/analyze_blind_user_study.py).
+   - Report **Win / Tie / Loss %**, **Non-Tie Win %**, **respondent-clustered 95% bootstrap CI (`2,000` resamples)**, **two-sided binomial sign-test $p$-value**, **mean majority agreement %**, and **Fleiss' $\kappa$** via [`scripts/analyze_blind_user_study.py`](../../scripts/analyze_blind_user_study.py).
 
 ---
 
@@ -41,7 +41,7 @@
 1. Open a **CPU Google Colab** runtime (no GPU needed) and mount Drive (`/content/drive/MyDrive/lemmepass`).
 2. Pull branch `feat/baseline-runner`, verify with `--dry-run`, then generate the `16` blind cards:
    ```bash
-   git clone -b feat/baseline-runner https://github.com/lemon4life/SC203.git /content/SC203
+   git clone -b main https://github.com/lemon4life/text-stable-dossr.git /content/SC203
    cd /content/SC203
    python3 scripts/build_blind_user_study.py --dry-run
    python3 scripts/build_blind_user_study.py \
@@ -75,13 +75,13 @@
 
 ### Member 4 — Nguyễn Phan Minh Nhật (`25125033`): Sync Report, Emails & Slides (~45–60 min)
 1. Wait for Minh's `results/user_study/user_study_summary.md`.
-2. Update [`docs/final_report_lncs/main.tex`](final_report_lncs/main.tex):
+2. Update [`docs/paper/main.tex`](../paper/main.tex):
    - Fill in real team & mentor email addresses (lines `48–49`, replacing `@placeholder.edu.vn`).
    - Add the compact **Blind Human Evaluation** table (from `user_study_summary.md`'s LaTeX snippet) and a 1-paragraph interpretation inside Section 5 (*Results and Discussion*), and remove "blind human user studies" from the Future Work list in Section 6 (*Conclusion*).
    - Recompile `main.pdf` cleanly (`pdflatex` + `bibtex` + `pdflatex` × 2) with zero overfull warnings.
-3. Update [`docs/final_presentation.tex`](final_presentation.tex):
+3. Update [`docs/slides/final_presentation.tex`](../slides/final_presentation.tex):
    - Add a 3-row summary block or bar summary on **Slide 13/18** (or insert a crisp **Human Evaluation** slide before Conclusions) and update Slide 19 Future Work; recompile `final_presentation.pdf`.
-4. Send PR / ask Member 1 to merge into `feat/baseline-runner` and `main`.
+4. Send PR / ask Member 1 to merge into `main`.
 
 ---
 
@@ -104,13 +104,13 @@
 ## 4. Copy-Paste Assignment Messages
 
 ### Tiếng Việt (nhắn nhóm)
-> Chào mọi người, mình đã chạy xong toàn bộ thí nghiệm GPU (Notebook 07 & 08 với `LoRA 3 scale=0.75` và baseline `CCSR-v2`) và cập nhật số liệu vào report + slide rồi. Còn phần **Blind User Study** theo góp ý của anh Nghĩa (không cần GPU, làm trong ~1 ngày), mình chia 3 bạn phụ trách nhé (chi tiết lệnh chạy từng bước ở `docs/team_plan_blind_user_study.md` trên nhánh `feat/baseline-runner`):
-> - **Gia Hân (`Member 2`):** Mở Colab CPU (mount Drive `lemmepass`), kéo `feat/baseline-runner` và chạy `python3 scripts/build_blind_user_study.py` để tự động xuất `16` ảnh blind (`q01..q16.png` — 10 câu độ rõ chữ + 6 câu độ ổn định 3 seed) và `blind_key.csv`. Kiểm tra ảnh ổn rồi gửi thư mục `cards/` + `form_questions.md` cho Minh (nhớ giữ kín `blind_key.csv`).
+> Chào mọi người, mình đã chạy xong toàn bộ thí nghiệm GPU (Notebook 07 & 08 với `LoRA 3 scale=0.75` và baseline `CCSR-v2`) và cập nhật số liệu vào report + slide rồi. Còn phần **Blind User Study** theo góp ý của anh Nghĩa (không cần GPU, làm trong ~1 ngày), mình chia 3 bạn phụ trách nhé (chi tiết lệnh chạy từng bước ở `docs/guides/team_plan_blind_user_study.md` trên nhánh `main`):
+> - **Gia Hân (`Member 2`):** Mở Colab CPU (mount Drive `lemmepass`), kéo `main` và chạy `python3 scripts/build_blind_user_study.py` để tự động xuất `16` ảnh blind (`q01..q16.png` — 10 câu độ rõ chữ + 6 câu độ ổn định 3 seed) và `blind_key.csv`. Kiểm tra ảnh ổn rồi gửi thư mục `cards/` + `form_questions.md` cho Minh (nhớ giữ kín `blind_key.csv`).
 > - **Quang Minh (`Member 3`):** Dựa vào `form_questions.md` tạo Google Form (`Option A / Tie / Option B`, kèm câu hỏi lọc `"Are you an author?"`), gửi bạn bè ngoài nhóm làm để lấy tối thiểu **25–30 phản hồi** (~3 phút/người). Chốt form xong tải CSV chạy `python3 scripts/analyze_blind_user_study.py` để ra Win/Tie/Loss %, `95% CI`, `p-value` và gửi bảng tóm tắt cho Nhật.
-> - **Minh Nhật (`Member 4`):** Nhận bảng kết quả từ Minh để chèn vào `docs/final_report_lncs/main.tex` và `docs/final_presentation.tex`, đồng thời điền email thật của cả nhóm + thầy Thuận vào `main.tex` (dòng 48–49) rồi compile lại PDF.
+> - **Minh Nhật (`Member 4`):** Nhận bảng kết quả từ Minh để chèn vào `docs/paper/main.tex` và `docs/slides/final_presentation.tex`, đồng thời điền email thật của cả nhóm + thầy Thuận vào `main.tex` (dòng 48–49) rồi compile lại PDF.
 
 ### English (team chat)
-> Hey team — I've finished all GPU experiments (Notebooks 07 & 08 with `LoRA 3 scale=0.75` and `CCSR-v2`) and synced the results into the paper and slides. For the remaining **blind human user study** (Mr. Nghia's suggestion, zero GPU needed, ~2–3h total across the team), here is the split (exact commands in `docs/team_plan_blind_user_study.md` on `feat/baseline-runner`):
+> Hey team — I've finished all GPU experiments (Notebooks 07 & 08 with `LoRA 3 scale=0.75` and `CCSR-v2`) and synced the results into the paper and slides. For the remaining **blind human user study** (Mr. Nghia's suggestion, zero GPU needed, ~2–3h total across the team), here is the split (exact commands in `docs/guides/team_plan_blind_user_study.md` on `main`):
 > - **Han (`Member 2`):** Run `scripts/build_blind_user_study.py` on Free Colab CPU (Drive mounted) to deterministically generate the 16 anonymized A/B image cards (`q01..q16.png`: 10 legibility + 6 multi-seed consistency), `form_questions.md`, and `blind_key.csv`. Verify the PNGs and send `cards/` + `form_questions.md` to Minh (keep `blind_key.csv` private until form closes).
 > - **Minh (`Member 3`):** Build the 16-question Google Form from `form_questions.md` (with the author screening question), collect **25–40 external responses** (~3 min/person), export CSV, run `scripts/analyze_blind_user_study.py` for Win/Tie/Loss %, sign-test $p$-values, 95% CIs & Fleiss' $\kappa$, and send `user_study_summary.md` to Nhat.
-> - **Nhat (`Member 4`):** Add Minh's human-eval table/paragraph to `docs/final_report_lncs/main.tex` and `docs/final_presentation.tex`, replace the placeholder emails in `main.tex` (lines 48–49) with real team + mentor emails, and recompile both PDFs.
+> - **Nhat (`Member 4`):** Add Minh's human-eval table/paragraph to `docs/paper/main.tex` and `docs/slides/final_presentation.tex`, replace the placeholder emails in `main.tex` (lines 48–49) with real team + mentor emails, and recompile both PDFs.

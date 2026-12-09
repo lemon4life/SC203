@@ -17,7 +17,7 @@ Options:
 
 This Phase 1 script does not download Stable Diffusion 2.1-base or RealLR200.
 Place only dossr_default.ckpt at weights/dossr_default.ckpt in the target
-folder (or use the Drive UI copy fallback described in docs/setup_notes.md).
+folder (or use the Drive UI copy fallback described in docs/guides/setup_notes.md).
 Required commands: curl and unzip.
 EOF
 }

@@ -503,7 +503,7 @@ def run_dossr_smoke_gpu(
 def main() -> int:
     parser = argparse.ArgumentParser(description="Real-CE (4x) Dataset Feasibility & Compatibility Audit")
     parser.add_argument("--data-dir", type=Path, default=Path("data/Real-CE"), help="Path to Real-CE dataset root")
-    parser.add_argument("--output-json", type=Path, default=Path("results/realce_feasibility_summary.json"), help="Output summary JSON")
+    parser.add_argument("--output-json", type=Path, default=Path("results/phase1_baseline/realce_feasibility_summary.json"), help="Output summary JSON")
     parser.add_argument("--skip-gpu", action="store_true", help="Skip GPU smoke check even if CUDA is available")
     parser.add_argument("--ocr-samples", type=int, default=30, help="Number of 52mm HR samples to test RapidOCR readability")
     parser.add_argument("--repo-root", type=Path, default=Path("."), help="Path to SC203 repository root")

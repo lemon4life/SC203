@@ -1,35 +1,12 @@
 # Results
 
-Curated summary CSVs, whole-image metrics tables, and 10-seed text evaluation tables belong here in Git. Large raw image outputs (`2,000` `512x512` 10-seed PNGs, contact sheets, and checkpoints) stay on shared Google Drive (`/content/drive/MyDrive/lemmepass/outputs/`).
+Curated summary CSVs, whole-image metrics tables, and 10-seed text evaluation tables are tracked here by project phase. Large raw image outputs (`512x512` 10-seed PNGs, checkpoints, and Drive artifacts) live outside Git on Google Drive (`/content/drive/MyDrive/lemmepass/outputs/`).
 
-## Tracked Summary CSVs & JSONs in `results/`
+## Folder Structure
 
-### 1. Combined 100-Image (`25` Readable Images, `193` Boxes, `1,930` Box-Seed Crops) Text Evaluation (`VERIFIED`)
-- `text_eval_summary_by_image.csv` — Per-image 10-seed `default` prompt text restoration accuracy & cross-seed disagreement (`25` readable images).
-- `text_eval_paired_comparison_by_image.csv` — Paired `(image, seed)` comparison (`empty` minus `default` prompt, `25` readable images, `1,930` box-seed pairs).
-- `text_eval_hr_ceiling_by_image.csv` & `text_eval_hr_ceiling_per_box.csv` — OCR upper bound on sharp `512x512` `test_HR` ground-truth crops (`136 / 193 = 70.5%` exact match, `CER = 0.1648`).
-- `text_eval_bicubic_floor_by_image.csv` & `text_eval_bicubic_floor_per_box.csv` — OCR lower bound on `128x128 -> 512x512` bicubic $\times 4$ `test_LR` crops (`39 / 193 = 20.2%` exact match, `CER = 0.7423`).
-- `text_eval_per_box_seed.csv` — All `1,930` `(box, seed)` OCR readings and character error rates across `seed_42`..`seed_51`.
-- `text_eval_a5_cohort_breakdown.csv` & `text_eval_a5_summary.json` — A5 baseline cohort breakdown separating all `193` labeled boxes, the `136` HR-solvable boxes (`HR CER = 0`), and the `57` HR-unsolvable boxes, plus `seed 42` source PNG audit (`scripts/analyze_text_eval_a5.py`).
+- **`results/phase1_baseline/`** — Initial Base DoSSR 10-seed study on `RealSRVal_crop128` (`100` images × `10` seeds, `default` vs. `empty` prompts), Bicubic $\times 4$ & HR OCR bounds, `text_eval_a5_*` cohort summaries, and `Real-CE` feasibility/split audits.
+- **`results/phase1_pilot/`** — Initial `400`-step `Real-CE x4` LoRA 2 vs. LoRA 3 pilot (`lora_pilot_summary.json`), RapidOCR `--rec-only` re-score CSVs, and 5 visual crop grids.
+- **`results/phase2/`** — Phase-2 `lambda_cons` sweep, `cons_t_max=499` gating, and 2,000-step trajectory JSON (`phase2_2000step_curves_s231.json`).
+- **`results/phase3/`** — Final Phase-3 validation curves JSON (`phase3_val_curves_s231.json`), whole-patch metrics CSV (`phase3_val_whole_patch_means.csv`), and L4 VRAM/step-time cost table (`phase3_training_cost.csv`).
 
-### 2. Per-Camera Subset Text Evaluation Tables (`VERIFIED`)
-- **Canon (`images 1–50`, `10` readable images, `50` boxes — Member 2, Gia Hân):** `results/text_eval_canon_*.csv`.
-- **Nikon (`images 51–100`, `15` readable images, `143` boxes — Member 3, Quang Minh):** `results/text_eval_nikon_*.csv`.
-
-### 3. Whole-Image Metrics (`scripts/compute_metrics.py`)
-- `results/metrics_10seed_default_summary_by_image.csv` & `results/metrics_10seed_default_per_seed.csv`
-- `results/metrics_10seed_empty_summary_by_image.csv` & `results/metrics_10seed_empty_per_seed.csv`
-- `results/metrics_realsr_bicubic_x4_summary.csv` — Deterministic Bicubic $\times 4$ whole-image floor on `RealSRVal_crop128` (`100` images: `PSNR_RGB = 25.48 dB`, `SSIM_RGB = 0.7189`, `PSNR_Y = 27.11 dB`, `SSIM_Y = 0.7561`, `LPIPS = 0.4563`).
-
-### 4. LoRA 2 vs. LoRA 3 Pilot Summary on Real-CE $\times 4$ (`VERIFIED`, Nov 15–16, 2026)
-- `results/lora_pilot_summary.json` — Controlled `400`-step Colab pilot results (`notebooks/03_lora_pilot_colab.ipynb` `CELL 05`–`07`, `30` scene-disjoint val patches $\times$ `10` seeds `42..51`, `5` inference steps):
-  - **Training Cost & VRAM (`1,659,904` trainable params):** LoRA 2 `4.67 s/step`, `8.04 GiB` allocated (`8.52 GiB` reserved); LoRA 3 `5.38 s/step` (`+15.20%`), **`8.04 GiB` allocated (`0.00 GiB` extra VRAM)**.
-  - **10-Seed Whole-Patch Metrics (`LoRA 3 - LoRA 2`):** `PSNR_Y` `17.6980 -> 18.2828` (`+0.5848 dB`), `SSIM_Y` `0.6442 -> 0.6742` (`+0.0300`), `LPIPS` `0.4231 -> 0.4711` (`+0.0480`), `pair_px` `9.2715 -> 3.9405` (**`-57.50%`**), `pair_lpips` `0.2020 -> 0.0726` (**`-64.06%`**).
-  - **Corrected OCR Re-Score (`results/pilot_lora2_vs_lora3_reconly/`, `results/pilot_lora3_reconly/` — RapidOCR `--rec-only --rotate-vertical --upscale 2`, `30` patches / `154` boxes):** `wrong_char` `0.9141 -> 0.8878` (`-0.0262 ± 0.0084`), `CER` `0.6914 -> 0.6650` (`-0.0264 ± 0.0122`), `seed_disagree` `0.5197 -> 0.4479` (`-13.82%`); `63` HR-solvable boxes `0.8222 -> 0.7603` (`-0.0619`).
-  - **Visual Crop Grids (`results/pilot_lora2_vs_lora3_crops/`, notes in `docs/M3_3_pilot_reconly_and_crops_notes.md`):** 5 multi-seed grids comparing `LR bicubic`, `LoRA 2`, `LoRA 3`, and `HR`.
-
-### 5. Phase 2 Real-CE $\times 4$ Sweep, Timestep Gating & 2,000-Step Study (`VERIFIED`)
-- `results/phase2/phase2_2000step_curves_s231.json` — Verified 2,000-step (`seed=231`, checkpoints `0, 400..2000`), $\lambda_{\text{cons}} \in \{0.1, 0.2\}$ sweep, `cons_t_max=499` gating, `Base DoSSR`, and `Bicubic x4` metrics across `30` internal validation patches (`154` all / `63` HR-solvable boxes, `10` seeds `42..51`). Best LoRA checkpoint: `lora3_s231_st1600` (`Solv-63 BoxErr = 74.13%`, `CER = 0.5488`, `Disag = 46.98%` vs. `LoRA 2 step 1,600` `77.46%` / `0.5759`, and `Base DoSSR` `69.21%` / `0.4887`).
-- `results/realce_val_split_and_category_audit.json` — Scene-split provenance summary and 4-category (`numeric_or_date`, `latin_only`, `border_touching`, `cjk_signage`) Win/Tie/Loss audit.
-- `docs/phase2_train_val_scene_pair_ids.csv` & `data/realce_splits_manifest.json` — Complete `516` train / `129` val scene-disjoint IDs from `645` official `RealCE/train` pairs (`300` official `RealCE/val` pairs untouched).
-- **Canonical Phase 2 Figures (`docs/figures/`):** `phase2_curve1_ocr_boxerr_cer.png` and `phase2_curve2_disag_lpips_pairpx.png` (generated by `scripts/plot_phase2_curves.py`), plus 6 visual crop grids (`01_numeric_20240617.png`–`06_cjk_ensemble.png`) used by `docs/lora_phase2_mentor_report.md` and `docs/project_update.tex`.
+*(Held-out Phase-3 and Phase-4 Track 1 & Track 2 (`CCSR-v2`) summary reports live in `docs/fact_sheets/` and [`docs/paper/main.pdf`](../docs/paper/main.pdf).)*
