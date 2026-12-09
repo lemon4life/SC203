@@ -1,7 +1,7 @@
 # Verified Fact Sheet for Group Assignments A4, A5 & Phase 2
 
 **Project:** SC203 Scientific Methods (Class 25A02) — Team 1 (`LEMMEPASS`)  
-**Repository & Branch:** `https://github.com/lemon4life/SC203` (`feat/baseline-runner`)  
+**Repository & Branch:** `https://github.com/lemon4life/text-stable-dossr` (`main`)  
 **Rule for Report Writers (Member 4 — Minh Nhật):**  
 - Every number cited in `A4` (*SOTA's Limitations*, submitted), `A5` (*Baseline*, submitted **Tue 17/11/2026**), and the Phase 2 Mentor Report (`docs/lora_phase2_mentor_report.md` / `docs/project_update.tex`) **must** come from a `VERIFIED` row below (or be explicitly marked `PENDING` / `ESTIMATE` until the log/CSV arrives).  
 - Do **not** invent numbers, and do **not** mix `2048x2048` accidental `test_HR` stress-test numbers with true `128x128 -> 512x512` `test_LR` baseline numbers.

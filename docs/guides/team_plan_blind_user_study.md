@@ -39,7 +39,7 @@
 
 ### Member 2 — Huỳnh Trần Gia Hân (`25125042`): Generate Blind Cards (~45–60 min)
 1. Open a **CPU Google Colab** runtime (no GPU needed) and mount Drive (`/content/drive/MyDrive/lemmepass`).
-2. Pull branch `feat/baseline-runner`, verify with `--dry-run`, then generate the `16` blind cards:
+2. Pull branch `main`, verify with `--dry-run`, then generate the `16` blind cards:
    ```bash
    git clone -b main https://github.com/lemon4life/text-stable-dossr.git /content/SC203
    cd /content/SC203

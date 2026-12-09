@@ -308,8 +308,8 @@ Pull the branch and run the small attention check:
 ```bash
 cd /content/SC203
 git fetch origin
-git checkout feat/baseline-runner
-git pull --ff-only origin feat/baseline-runner
+git checkout main
+git pull --ff-only origin main
 python scripts/check_attention_sdpa.py --log-dir /content/drive/MyDrive/lemmepass/logs
 ```
 
