@@ -543,7 +543,35 @@ HR & Bicubic $\times 4$ & Base DoSSR & LoRA~1 & LoRA~2 & LoRA~3 (Ours)
 \label{fig:heldout_crops}
 \end{figure}
 
-On an NVIDIA L4 ($22.5$~GiB, \texttt{bs=1, ga=4}), all $K=2$ LoRAs use identical $8.04$~GiB peak allocated VRAM ($8.52\text{--}8.54$~GiB reserved), while $100\%$ active consistency adds only $+0.70\text{--}0.73$~s per step ($2.99\text{--}3.00$~hr vs.\ $2.60$~hr for $2{,}000$ Phase-3 steps; $2.39$ / $2.10$~hr for $1{,}600$-step \texttt{s777} / \texttt{LoRA~1}; $2.63$ / $2.84$~hr for Phase-2 \texttt{LoRA~2} / gated \texttt{LoRA~3 (wt.)}).
+Table~\ref{tab:compute_cost} summarizes training and inference compute costs on an NVIDIA L4 GPU ($22.5$~GiB VRAM, \texttt{bs=1, ga=4}). Across all $K=2$ LoRA variants, two-pass consistency adds $+0.00$~GiB peak allocated VRAM ($8.04$~GiB allocated; $8.52\text{--}8.54$~GiB reserved) and only $+0.70\text{--}0.73$~s/step ($2.99\text{--}3.00$~hr vs.\ $2.60$~hr for $2{,}000$ Phase-3 steps), while post-training $\gamma=0.75$ scaling adds zero training cost and preserves the $5$-step mask-free inference budget.
+
+\begin{table}[t]
+\centering
+\caption{Training and inference compute cost on a single NVIDIA L4 GPU ($22.5$~GiB VRAM, FP16, \texttt{bs=1}, \texttt{ga=4}, $K=2$ noise draws). All LoRA runs adapt $1{,}659{,}904$ parameters ($0.12\%$ of $1.33\text{B}$) with $+0.00$~GiB peak allocated VRAM overhead from two-pass backpropagation; post-training $\gamma=0.75$ scaling incurs zero additional training cost.}
+\label{tab:compute_cost}
+\footnotesize
+\begingroup
+\setlength{\tabcolsep}{1.6pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular}{lccccc}
+\toprule
+Run / Stage & Steps & \begin{tabular}{@{}c@{}}Cons.\\Act.\end{tabular} & \begin{tabular}{@{}c@{}}Peak VRAM\\(GiB)\end{tabular} & \begin{tabular}{@{}c@{}}Mean / p95\\(s/step)\end{tabular} & \begin{tabular}{@{}c@{}}Wall\\Time\end{tabular} \\
+\midrule
+P2 LoRA~2 ($t{\in}[0,999]$, \texttt{s231}) & 2,000 & 0.0\% & 8.04 / 8.52 & 4.74 / 4.79 & 2.63 hr \\
+P2 LoRA~3 (wt., $t{\in}[0,999]$, \texttt{s231}) & 2,000 & 49.4\% & 8.04 / 8.52 & 5.10 / 5.43 & 2.84 hr \\
+\midrule
+LoRA~1 ($t{\le}499$, \texttt{s231}) & 1,600 & 0.0\% & 8.04 / 8.52 & 4.72 / 4.76 & 2.10 hr \\
+LoRA~2 ($t{\le}499$, \texttt{s231}) & 2,000 & 0.0\% & 8.04 / 8.52 & 4.68 / 4.72 & 2.60 hr \\
+LoRA~3 (wt., $t{\le}499$, \texttt{s231}) & 2,000 & 100.0\% & 8.04 / 8.54 & 5.38 / 5.43 & 2.99 hr \\
+LoRA~3 Mask ($t{\le}499$, \texttt{s231}) & 2,000 & 100.0\% & 8.04 / 8.54 & 5.41 / 5.47 & 3.00 hr \\
+LoRA~3 Mask ($t{\le}499$, \texttt{s777}) & 1,600 & 100.0\% & 8.04 / 8.54 & 5.38 / 5.41 & 2.39 hr \\
+\midrule
+5-Step Inference (\texttt{Base} / \texttt{LoRA}) & --- & Mask-free & 7.32 / 8.28 & 1.92 s/img & 1.42 s$^\dagger$ \\
+\bottomrule
+\multicolumn{6}{@{}l}{\scriptsize Peak VRAM reports allocated / reserved GiB; ${}^\dagger$sampler latency per $512^2$ image (SDPA off).}
+\end{tabular}
+\endgroup
+\end{table}
 
 \subsubsection{Ablation Study.}
 Table~\ref{tab:ablation} isolates our three choices on the $30$-patch internal validation split: (Q1)~gating $\mathcal{L}_{\text{rec}}$ to $t \le 499$ improves OCR accuracy and LPIPS by eliminating dead $t \ge 500$ steps; (Q2)~weighted consistency lowers BoxErr and disagreement at a LPIPS cost; and (Q3)~\texttt{LoRA~3 Mask-Only} ($\lambda=0.2$) achieves the best validation BoxErr and CER while recovering LPIPS and improving $\text{PSNR}_Y$ ($17.6738$~dB), $\text{SSIM}_Y$ ($0.6613$), and \texttt{pair\_px} ($7.0389$) over \texttt{LoRA~2} ($17.5187$~dB / $0.6505$ / $8.5881$), \texttt{LoRA~1} ($17.6015$~dB / $0.6568$), and \texttt{Base DoSSR} ($17.6307$~dB / $0.6345$ / $7.4863$; \texttt{Bicubic} $18.4606$~dB / $0.6381$).
