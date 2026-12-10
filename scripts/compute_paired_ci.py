@@ -137,6 +137,9 @@ def load_per_box_eval(
             "box_err": _mean(wrs),
             "cer": _mean(cers),
             "seed_disag": _pairwise_disagreement(preds) if len(preds) >= 2 else 0.0,
+            "all10_correct": 1.0 if (wrs and all(w == 0.0 for w in wrs)) else 0.0,
+            "all10_same_wrong": 1.0 if (preds and len(set(preds)) == 1 and all(w > 0.0 for w in wrs)) else 0.0,
+            "empty_ocr": _mean([1.0 if p.strip() == "" else 0.0 for p in preds]),
             "categories": cats,
         }
     return out
@@ -283,7 +286,14 @@ def main(argv: list[str] | None = None) -> int:
                 n_bootstrap=args.n_bootstrap,
                 seed=args.seed,
             )
-            for metric in ("box_err", "cer", "seed_disag")
+            for metric in (
+                "box_err",
+                "cer",
+                "seed_disag",
+                "all10_correct",
+                "all10_same_wrong",
+                "empty_ocr",
+            )
         }
 
     image_results: dict[str, Any] = {}
