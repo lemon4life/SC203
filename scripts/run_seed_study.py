@@ -155,6 +155,37 @@ def main() -> int:
 
         with tempfile.TemporaryDirectory(prefix="sc203-seed-study-") as temp_dir:
             for seed in seeds:
+                seed_out_dir = output_root / f"seed_{seed}"
+                manifest_path = seed_out_dir / "run_manifest.json"
+                if seed_out_dir.is_dir():
+                    try:
+                        os.listdir(seed_out_dir)
+                    except OSError:
+                        pass
+                if manifest_path.is_file():
+                    try:
+                        existing_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                        existing_imgs = [
+                            p
+                            for p in seed_out_dir.iterdir()
+                            if p.is_file()
+                            and p.suffix.lower() in IMAGE_EXTENSIONS
+                            and not p.name.endswith("_compare.png")
+                        ]
+                        if (
+                            existing_manifest.get("precision") == "fp16"
+                            and len(existing_imgs) == len(input_images)
+                        ):
+                            logger.info(
+                                "SEED STUDY | [SKIP] seed=%s already complete (%d/%d images)",
+                                seed,
+                                len(existing_imgs),
+                                len(input_images),
+                            )
+                            continue
+                    except Exception:
+                        pass
+
                 seed_config = {
                     **baseline,
                     "seed": seed,
